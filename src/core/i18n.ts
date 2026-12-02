@@ -50,7 +50,7 @@ export function availableLanguages(dir = LOCALES_DIR): Lang[] {
 }
 
 export function loadCatalog(lang: Lang, dir = LOCALES_DIR): Map<string, string> {
-  return parseCatalog(readFileSync(join(dir, lang, "messages.tsv"), "utf8"));
+  return parseCatalog(readFileSync(join(dir, lang, "messages.tsv"), "utf8").replace(/^\uFEFF/, ""));
 }
 
 export function placeholders(text: string): string[] {

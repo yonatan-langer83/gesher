@@ -4,7 +4,10 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createServer } from "../src/server.js";
 import { decide, LoopGuard } from "../src/core/policy.js";
-import type { AppConfig } from "../src/core/config.js";
+import { loadConfig, type AppConfig } from "../src/core/config.js";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 /** Fake vendor APIs: records every request and answers like the real device would. */
 function fakeFetch() {
@@ -163,4 +166,10 @@ test("hebrew: titles, confirmations, safety and errors come from the Hebrew cata
     "מגבלת בטיחות: זמן הפעלה של 240 דקות לדוד חורג מהמגבלה של 60 דקות.",
   );
   assert.match((await call("shelly_get_status", { device: "nope" })).text, /^המכשיר "nope" לא מוכר\. מכשירים מוגדרים: boiler\.$/);
+});
+
+test("config saved by Windows PowerShell (with a byte-order mark) still loads", () => {
+  const file = join(mkdtempSync(join(tmpdir(), "gesher-")), "config.json");
+  writeFileSync(file, "\uFEFF" + JSON.stringify({ language: "he", connectors: {} }));
+  assert.equal(loadConfig(file).language, "he");
 });

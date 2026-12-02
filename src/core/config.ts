@@ -17,7 +17,8 @@ export interface AppConfig {
  * so secrets never have to live in the file.
  */
 export function loadConfig(path = process.env.GESHER_CONFIG ?? "config.json"): AppConfig {
-  const raw = readFileSync(path, "utf8").replace(/\$\{(\w+)\}/g, (_, name: string) => {
+  // Strip a UTF-8 byte-order mark: Windows PowerShell 5.1 adds one when saving files.
+  const raw = readFileSync(path, "utf8").replace(/^\uFEFF/, "").replace(/\$\{(\w+)\}/g, (_, name: string) => {
     const v = process.env[name];
     if (v === undefined) throw new Error(`Config uses \${${name}} but the environment variable is not set`);
     return v;
