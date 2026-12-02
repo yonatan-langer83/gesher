@@ -1,0 +1,14 @@
+{
+  "_source": "DERIVED from switcher_webapi code (PATCH, body keys device_state / thermostat_mode / target_temp / fan_level / thermostat_swing / remote_id; response {}). On/off verified on a real Breeze 2026-12-02 through Gesher.",
+  "request": {
+    "method": "PATCH",
+    "path": "/switcher/control_breeze_device",
+    "body": {
+      "remote_id": "ELEC7014",
+      "device_state": "on",
+      "target_temp": 24
+    }
+  },
+  "status": 200,
+  "response": {}
+}

@@ -1,0 +1,27 @@
+{
+  "_source": "REAL fields and values from a Switcher Touch on 2026-12-02 (seen through Gesher); the 'display' field is added by aioswitcher (SwitcherSchedule.display) and its text is DERIVED from the library code",
+  "request": {
+    "method": "GET",
+    "path": "/switcher/get_schedules",
+    "query": {
+      "type": "touch",
+      "id": "<device id>",
+      "ip": "<ip>",
+      "key": "<login key>"
+    }
+  },
+  "status": 200,
+  "response": [
+    {
+      "schedule_id": "0",
+      "recurring": true,
+      "days": [
+        "THURSDAY"
+      ],
+      "start_time": "06:00",
+      "end_time": "06:45",
+      "duration": "0:45:00",
+      "display": "Due tomorrow at 06:00"
+    }
+  ]
+}

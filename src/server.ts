@@ -15,7 +15,7 @@ import {
   type ToolDef,
 } from "./core/types.js";
 
-export const VERSION = "0.2.9";
+export const VERSION = "0.2.10";
 
 type Text = { content: { type: "text"; text: string }[]; isError?: boolean };
 const reply = (data: unknown, isError = false): Text => ({

@@ -1,0 +1,22 @@
+{
+  "_source": "REAL: Switcher Touch via switcher_webapi, captured 2026-12-02 18:27 with Invoke-RestMethod (device id/ip removed)",
+  "request": {
+    "method": "GET",
+    "path": "/switcher/get_state",
+    "query": {
+      "type": "touch",
+      "id": "<device id>",
+      "ip": "<ip>",
+      "key": "<login key>"
+    }
+  },
+  "status": 200,
+  "response": {
+    "state": "ON",
+    "time_left": "01:26:29",
+    "time_on": "00:03:22",
+    "auto_shutdown": "01:30:00",
+    "power_consumption": 2101,
+    "electric_current": 9.6
+  }
+}

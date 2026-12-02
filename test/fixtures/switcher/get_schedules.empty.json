@@ -1,0 +1,9 @@
+{
+  "_source": "REAL: empty schedule list from a Switcher Touch, 2026-12-02",
+  "request": {
+    "method": "GET",
+    "path": "/switcher/get_schedules"
+  },
+  "status": 200,
+  "response": []
+}

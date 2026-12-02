@@ -1,0 +1,14 @@
+{
+  "_source": "REAL: deleting an id that does not exist, 2026-12-02",
+  "request": {
+    "method": "DELETE",
+    "path": "/switcher/delete_schedule",
+    "body": {
+      "schedule": "0"
+    }
+  },
+  "status": 404,
+  "response": {
+    "error": "schedule 0 does not exist"
+  }
+}

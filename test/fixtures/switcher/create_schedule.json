@@ -1,0 +1,14 @@
+{
+  "_source": "REAL: the bridge answers {} whether or not the device stored the schedule (seen 2026-12-02); success must be checked by reading the list back",
+  "request": {
+    "method": "POST",
+    "path": "/switcher/create_schedule",
+    "body": {
+      "start": "21:00",
+      "stop": "21:05",
+      "days": []
+    }
+  },
+  "status": 200,
+  "response": {}
+}

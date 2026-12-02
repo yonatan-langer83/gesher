@@ -1,0 +1,23 @@
+{
+  "_source": "DERIVED: values from a real Switcher Breeze discovery on 2026-12-02 (Electra remote ELEC7014); field names and enum-name serialization from aioswitcher SwitcherThermostatStateResponse + switcher_webapi _serialize_object. Replace with a real capture (npm run capture:switcher).",
+  "request": {
+    "method": "GET",
+    "path": "/switcher/get_breeze_state",
+    "query": {
+      "type": "breeze",
+      "id": "<device id>",
+      "ip": "<ip>",
+      "key": "<login key>"
+    }
+  },
+  "status": 200,
+  "response": {
+    "state": "OFF",
+    "mode": "COOL",
+    "fan_level": "AUTO",
+    "temperature": 21.6,
+    "target_temperature": 0,
+    "swing": "OFF",
+    "remote_id": "ELEC7014"
+  }
+}

@@ -98,3 +98,5 @@ The Breeze controls a split AC by infrared, using a remote profile for your AC m
 5. **משך ברירת מחדל:** 45 דקות כשלא מציינים משך, גם בתזמון וגם ב"תדליק את הדוד". אפשר לשנות לכל מכשיר עם `"defaultMinutes": 30`.
 
 </div>
+
+Full provider spec (endpoints, answers, quirks with sources and tests): [docs/providers/switcher.md](../providers/switcher.md).

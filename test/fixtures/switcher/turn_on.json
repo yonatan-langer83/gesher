@@ -1,0 +1,12 @@
+{
+  "_source": "DERIVED from switcher_webapi code: control responses are SwitcherBaseResponse objects, serialized without fields -> {}",
+  "request": {
+    "method": "POST",
+    "path": "/switcher/turn_on",
+    "body": {
+      "minutes": 45
+    }
+  },
+  "status": 200,
+  "response": {}
+}

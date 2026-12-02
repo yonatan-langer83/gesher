@@ -15,5 +15,6 @@ export async function getJson(
 
 /** Never leak API keys into messages the model (or logs) can see. */
 export function redact(url: string): string {
-  return url.replace(/(api_?key=)[^&]+/gi, "$1***");
+  // api_key / apiKey (cloud APIs), key (Switcher login key), token, auth_key (Shelly cloud), password
+  return url.replace(/([?&](?:api_?key|key|token|auth_key|password)=)[^&\s]+/gi, "$1***");
 }

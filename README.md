@@ -186,6 +186,10 @@ Design rules: connectors only translate between a vendor API and simple tools; a
 
 ---
 
+## Provider specs
+
+Each provider gets a spec with real recorded answers and contract tests, so updates don't break what works (Switcher done, others next): [docs/providers](docs/providers/README.md).
+
 ## Roadmap
 
 1. **v0.1** — Shelly, Sensibo, SolarEdge, safety pipeline ✅
