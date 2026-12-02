@@ -21,6 +21,12 @@ import { checkBoilerMinutes, findDevice, UserError, type ConnectorFactory, type 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
+/** True when HH:MM is still ahead today, in local time. */
+export function isLaterToday(hhmm: string, now: Date): boolean {
+  const [h, m] = hhmm.split(":").map(Number) as [number, number];
+  return h * 60 + m > now.getHours() * 60 + now.getMinutes();
+}
+
 /** "06:00" + 45 minutes -> "06:45" (wraps past midnight). */
 export function addMinutes(hhmm: string, minutes: number): string {
   const [h, m] = hhmm.split(":").map(Number) as [number, number];
@@ -142,15 +148,17 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
       {
         name: "switcher_create_schedule",
         description:
-          "Store a schedule on the Switcher device: switch on at `start` (HH:MM, device local time) for `duration_minutes`. " +
-          "Without `days` it runs once, at the next time `start` comes (e.g. tomorrow 06:00). With `days` it repeats on those weekdays. " +
+          "Store a schedule on the Switcher device: switch on at `start` (HH:MM, local time) for `duration_minutes`. " +
+          "Without `days` it runs once, TODAY only, so `start` must be later than now. " +
+          "For another day (e.g. 'tomorrow at 06:00'), pass that weekday in `days`: it then repeats weekly, " +
+          "so tell the user and offer to delete it afterwards with switcher_delete_schedule. " +
           "A device has a limited number of schedule slots (about 8).",
         risk: "write",
         input: {
           device: z.string().optional().describe("Device id. May be omitted when only one device is configured."),
           start: z.string().regex(HHMM).describe("Start time, 24h HH:MM, e.g. 06:00"),
           duration_minutes: z.number().int().positive().describe("How long to stay on"),
-          days: z.array(z.enum(DAYS)).optional().describe("Repeat on these weekdays; omit for one time"),
+          days: z.array(z.enum(DAYS)).optional().describe("Repeat on these weekdays; omit for one time today"),
         },
         run: async (a) => {
           const d = findDevice(devices, a.device as string | undefined);
@@ -160,6 +168,13 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
           const start = a.start as string;
           const stop = addMinutes(start, minutes);
           const days = (a.days as string[] | undefined) ?? [];
+          // The Switcher library turns HH:MM into a timestamp for TODAY's date: a one-time schedule
+          // for a time that has passed is silently dropped by the device. Refuse it clearly instead.
+          const now = ctx.now();
+          if (days.length === 0 && !isLaterToday(start, now)) {
+            // getDay(): 0 = Sunday … 6 = Saturday; DAYS starts on Monday, so DAYS[getDay()] is tomorrow.
+            throw new UserError("error.schedule_time_passed", { start, tomorrow: DAYS[now.getDay()]! });
+          }
           await getJson(ctx.fetch, url("create_schedule", d), {
             method: "POST",
             headers: { "content-type": "application/json" },

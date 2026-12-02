@@ -46,9 +46,12 @@ const config: AppConfig = {
   },
 };
 
+// Fixed clock for tests: Wednesday 2026-12-02, 19:30 local time.
+const NOW = () => new Date(2026, 11, 2, 19, 30);
+
 async function connect(cfg: AppConfig) {
   const f = fakeFetch();
-  const server = createServer(cfg, f.impl);
+  const server = createServer(cfg, f.impl, NOW);
   const client = new Client({ name: "test", version: "0" });
   const [a, b] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(a), client.connect(b)]);
@@ -211,14 +214,14 @@ test("switcher schedules: list, one-time create (tomorrow 06:00), repeating, mid
   const list = JSON.parse((await call("switcher_list_schedules", {})).text);
   assert.deepEqual(list[0], { schedule_id: "0", start_time: "06:00", end_time: "06:45", duration: "0:45:00", days: ["SUNDAY", "MONDAY"], recurring: true });
 
-  const ask = await call("switcher_create_schedule", { start: "06:00", duration_minutes: 45 });
+  const ask = await call("switcher_create_schedule", { start: "06:00", duration_minutes: 45, days: ["Thursday"] });
   assert.match(ask.text, /Confirmation needed/);
   assert.equal(calls.some((c) => c.includes("create_schedule")), false);
 
-  const once = JSON.parse((await call("switcher_create_schedule", { start: "06:00", duration_minutes: 45, confirm: true })).text);
-  assert.equal(once.one_time, true);
-  assert.equal(once.schedule_id, "0"); // read back from the device list
-  assert.ok(calls.some((c) => c.startsWith("POST http://192.168.1.10:8000/switcher/create_schedule?type=touch") && c.endsWith(' {"start":"06:00","stop":"06:45","days":[]}')));
+  const weekly = JSON.parse((await call("switcher_create_schedule", { start: "06:00", duration_minutes: 45, days: ["Thursday"], confirm: true })).text);
+  assert.equal(weekly.one_time, false);
+  assert.equal(weekly.schedule_id, "0"); // read back from the device list
+  assert.ok(calls.some((c) => c.startsWith("POST http://192.168.1.10:8000/switcher/create_schedule?type=touch") && c.endsWith(' {"start":"06:00","stop":"06:45","days":["Thursday"]}')));
 
   // 23:30–00:30 is not in the fake device's list: Gesher must say so instead of claiming success.
   const notSaved = await call("switcher_create_schedule", { start: "23:30", duration_minutes: 60, days: ["Friday"], confirm: true });
@@ -241,4 +244,18 @@ test("switcher schedules: boiler limit applies, invalid time is rejected before 
   const bad = await call("switcher_create_schedule", { start: "6am", duration_minutes: 30, confirm: true });
   assert.equal(bad.isError, true);
   assert.equal(calls.some((c) => c.includes("create_schedule")), false);
+});
+
+test("switcher schedules: one-time for a time already passed today is refused, with tomorrow's weekday", async () => {
+  const { call, calls } = await connect({ ...config, language: "he" });
+  const r = await call("switcher_create_schedule", { start: "06:00", duration_minutes: 45, confirm: true });
+  assert.equal(r.isError, true);
+  assert.equal(
+    r.text,
+    "תזמון חד־פעמי פועל רק היום, והשעה 06:00 כבר עברה. אפשר לבחור שעה מאוחרת יותר היום, או לקבוע לפי יום בשבוע (למחר: Thursday). תזמון לפי יום חוזר כל שבוע עד שמוחקים אותו.",
+  );
+  assert.equal(calls.some((c) => c.includes("create_schedule")), false);
+  // later today is allowed (and sent as a one-time schedule)
+  await call("switcher_create_schedule", { start: "21:00", duration_minutes: 5, confirm: true });
+  assert.ok(calls.some((c) => c.endsWith(' {"start":"21:00","stop":"21:05","days":[]}')));
 });

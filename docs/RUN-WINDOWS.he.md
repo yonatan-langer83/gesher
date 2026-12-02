@@ -69,7 +69,7 @@ switcher-discover-devices 60
 </div>
 
 ```powershell
-docker run -d --restart unless-stopped -p 8000:8000 --name switcher_webapi tomerfi/switcher_webapi:latest
+docker run -d --restart unless-stopped -p 8000:8000 -e TZ="IST-2IDT,M3.4.4/26,M10.5.0" --name switcher_webapi tomerfi/switcher_webapi:latest
 Invoke-RestMethod "http://localhost:8000/switcher/get_state?type=touch&id=<device_id>&ip=<ip_address>&key=<device_key>"
 ```
 
@@ -138,6 +138,8 @@ Connect ← **Tools** ← `switcher_get_status` ← **Execute Tool**. לכיבו
 
 | מה רואים | הסיבה | הפתרון |
 |---|---|---|
+| תזמון פועל שעתיים מוקדם או מאוחר | השעון של הגשר ב־UTC | יוצרים את הגשר מחדש עם `-e TZ="IST-2IDT,M3.4.4/26,M10.5.0"` (שלב 4): `docker rm -f switcher_webapi`, ואז `docker run …` |
+| "תזמון חד־פעמי פועל רק היום…" | לספריית Switcher אין תאריך לתזמון חד־פעמי | בוחרים שעה מאוחרת יותר היום, או תזמון לפי יום בשבוע (ראו [connectors/switcher.md](connectors/switcher.md)) |
 | `git pull`: *Your local changes to … package-lock.json would be overwritten* | `npm install` שינה את קובץ הנעילה | `git checkout -- package-lock.json`, אחר כך `git pull` ו־`npm ci` (לא משנה את קובץ הנעילה) |
 | `git` או `docker` לא מזוהים | לא מותקנים, או חלון PowerShell ישן | התקנה (שלב 1) ופתיחת חלון חדש |
 | `failed to connect to the docker API … docker_engine` | Docker Desktop לא פועל | פותחים את Docker Desktop ומחכים ל־*Engine running* |

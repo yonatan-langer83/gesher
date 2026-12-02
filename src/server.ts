@@ -6,7 +6,7 @@ import { createTranslator, SOURCE_LANG, type Translate } from "./core/i18n.js";
 import { decide, LoopGuard } from "./core/policy.js";
 import { SafetyError, TranslatedError, type ConnectorContext, type ToolDef } from "./core/types.js";
 
-export const VERSION = "0.2.2";
+export const VERSION = "0.2.3";
 
 type Text = { content: { type: "text"; text: string }[]; isError?: boolean };
 const reply = (data: unknown, isError = false): Text => ({
@@ -19,8 +19,13 @@ export function resolveLanguage(cfg: AppConfig): string {
   return cfg.language ?? process.env.GESHER_LANG ?? SOURCE_LANG;
 }
 
-export function buildTools(cfg: AppConfig, fetchImpl: typeof fetch = fetch, t: Translate = createTranslator()): ToolDef[] {
-  const ctx: ConnectorContext = { limits: resolveLimits(cfg), fetch: fetchImpl, t };
+export function buildTools(
+  cfg: AppConfig,
+  fetchImpl: typeof fetch = fetch,
+  t: Translate = createTranslator(),
+  now: () => Date = () => new Date(),
+): ToolDef[] {
+  const ctx: ConnectorContext = { limits: resolveLimits(cfg), fetch: fetchImpl, t, now };
   const tools: ToolDef[] = [];
   for (const [id, section] of Object.entries(cfg.connectors)) {
     const factory = CONNECTORS[id];
@@ -35,12 +40,12 @@ export function buildTools(cfg: AppConfig, fetchImpl: typeof fetch = fetch, t: T
  *   loop guard -> permission (allow / ask / deny) -> hard limits (inside the tool) -> vendor API
  * Every message a person may read comes from locales/<lang>/messages.tsv.
  */
-export function createServer(cfg: AppConfig, fetchImpl: typeof fetch = fetch): McpServer {
+export function createServer(cfg: AppConfig, fetchImpl: typeof fetch = fetch, now: () => Date = () => new Date()): McpServer {
   const t = createTranslator(resolveLanguage(cfg));
   const server = new McpServer({ name: "gesher", version: VERSION });
   const loop = new LoopGuard();
 
-  for (const tool of buildTools(cfg, fetchImpl, t)) {
+  for (const tool of buildTools(cfg, fetchImpl, t, now)) {
     const decision = decide(tool.name, tool.risk, cfg.policy);
     if (decision === "deny") continue; // denied tools are not even shown to the model
 

@@ -44,6 +44,8 @@ export interface ConnectorContext {
   fetch: typeof fetch;
   /** Translate a message key into the configured language. */
   t: Translate;
+  /** Current local time; injected so tests can fix the clock. */
+  now: () => Date;
 }
 
 /** Hard physical safety limits. The AI can never go beyond these. */
