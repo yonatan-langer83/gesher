@@ -1,6 +1,6 @@
 {
   "name": "gesher",
-  "version": "0.2.10",
+  "version": "0.2.11",
   "description": "Open source MCP server that lets AI assistants safely talk to real devices (Shelly, Sensibo, SolarEdge, Switcher, ...). English and Hebrew.",
   "main": "dist/src/index.js",
   "scripts": {
@@ -23,6 +23,7 @@
   "author": "Yonatan Langer",
   "license": "Apache-2.0",
   "dependencies": {
+    "@modelcontextprotocol/ext-apps": "^1.7.5",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "zod": "^4.6.7"
   },
@@ -39,6 +40,7 @@
   },
   "files": [
     "dist/src",
+    "ui",
     "locales",
     "README.md",
     "README.he.md",

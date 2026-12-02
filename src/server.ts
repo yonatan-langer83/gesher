@@ -6,6 +6,7 @@ import { CONNECTORS } from "./connectors/index.js";
 import { resolveLimits, type AppConfig } from "./core/config.js";
 import { createTranslator, SOURCE_LANG, type Translate } from "./core/i18n.js";
 import { decide, LoopGuard } from "./core/policy.js";
+import { registerPanel } from "./panel.js";
 import {
   normalizeName,
   SafetyError,
@@ -15,7 +16,7 @@ import {
   type ToolDef,
 } from "./core/types.js";
 
-export const VERSION = "0.2.10";
+export const VERSION = "0.2.11";
 
 type Text = { content: { type: "text"; text: string }[]; isError?: boolean };
 const reply = (data: unknown, isError = false): Text => ({
@@ -37,6 +38,15 @@ export interface ServerOptions {
 }
 
 export function buildTools(cfg: AppConfig, opts: ServerOptions = {}, t: Translate = createTranslator()): ToolDef[] {
+  return buildAll(cfg, opts, t).tools;
+}
+
+/** All tools plus the shared device directory. */
+export function buildAll(
+  cfg: AppConfig,
+  opts: ServerOptions = {},
+  t: Translate = createTranslator(),
+): { tools: ToolDef[]; directory: DirectoryEntry[] } {
   const ctx: ConnectorContext = {
     limits: resolveLimits(cfg),
     fetch: opts.fetch ?? fetch,
@@ -55,7 +65,7 @@ export function buildTools(cfg: AppConfig, opts: ServerOptions = {}, t: Translat
     directory.push(...(connector.devices?.() ?? []));
   }
   assertUniqueNames(directory);
-  return [directoryTool(directory), ...tools];
+  return { tools: [directoryTool(directory), ...tools], directory };
 }
 
 /**
@@ -104,7 +114,8 @@ function directoryTool(directory: DirectoryEntry[]): ToolDef {
         f === undefined || (v !== undefined && normalizeName(v).includes(normalizeName(String(f))));
       return directory
         .filter((d) => has(d.site, a.site) && has(d.room, a.room) && (a.kind === undefined || d.kind === a.kind))
-        .sort((x, y) => `${x.site ?? ""}|${x.room ?? ""}|${x.name}`.localeCompare(`${y.site ?? ""}|${y.room ?? ""}|${y.name}`, "he"));
+        .sort((x, y) => `${x.site ?? ""}|${x.room ?? ""}|${x.name}`.localeCompare(`${y.site ?? ""}|${y.room ?? ""}|${y.name}`, "he"))
+        .map(({ panel: _panel, ...entry }) => entry); // panel wiring is internal
     },
   };
 }
@@ -119,7 +130,8 @@ export function createServer(cfg: AppConfig, opts: ServerOptions = {}): McpServe
   const server = new McpServer({ name: "gesher", version: VERSION });
   const loop = new LoopGuard();
 
-  for (const tool of buildTools(cfg, opts, t)) {
+  const { tools, directory } = buildAll(cfg, opts, t);
+  for (const tool of tools) {
     const decision = decide(tool.name, tool.risk, cfg.policy);
     if (decision === "deny") continue; // denied tools are not even shown to the model
 
@@ -163,5 +175,6 @@ export function createServer(cfg: AppConfig, opts: ServerOptions = {}): McpServe
       },
     );
   }
+  registerPanel(server, { tools, directory, policy: cfg.policy, t, language: resolveLanguage(cfg) });
   return server;
 }

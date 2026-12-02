@@ -443,6 +443,18 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
     id: "switcher",
     vendor: "Switcher",
     tools: () => tools.map(withCleanup),
-    devices: () => all.map((d) => ({ ...naming(d), kind: kindOf(d), connector: "switcher" })),
+    devices: () =>
+      all.map((d) => {
+        const ac = d.type === "breeze";
+        return {
+          ...naming(d),
+          kind: kindOf(d),
+          connector: "switcher",
+          panel: {
+            status: { tool: ac ? "switcher_ac_get_status" : "switcher_get_status", args: { device: d.id } },
+            power: { tool: ac ? "switcher_ac_set" : "switcher_set_power", args: { device: d.id } },
+          },
+        };
+      }),
   };
 };

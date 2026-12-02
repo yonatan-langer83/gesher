@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gesher</title>
+<style>
+  /* Host variables first (MCP Apps hosts pass their theme), our quiet fallbacks second. */
+  :root {
+    --ink: var(--color-text-primary, #1d2a2e);
+    --muted: var(--color-text-secondary, #5b6b6f);
+    --paper: var(--color-background-primary, #fbfcfb);
+    --line: var(--color-border-primary, #d9e1df);
+    --live: #0f7b6c;        /* on, and measured */
+    --guess: #a8650f;       /* assumed: last command sent, not seen */
+    --fail: #b42318;
+    --font: var(--font-sans, system-ui, -apple-system, "Segoe UI", "Noto Sans Hebrew", Arial, sans-serif);
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink: var(--color-text-primary, #e6eeec); --muted: var(--color-text-secondary, #9aaaa7);
+            --paper: var(--color-background-primary, #172022); --line: var(--color-border-primary, #2c3a3c);
+            --live: #3cc2a8; --guess: #e0a54a; --fail: #f07a6e; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.45 var(--font); }
+  main { padding: 14px 16px 18px; max-width: 760px; }
+  header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+  h1 { font-size: 17px; font-weight: 650; margin: 0; letter-spacing: -0.01em; }
+  .updated { color: var(--muted); font-size: 12.5px; }
+  header button { margin-inline-start: auto; }
+  h2 { font-size: 15px; font-weight: 650; margin: 18px 0 2px; }
+  h3 { font-size: 13px; font-weight: 500; color: var(--muted); margin: 10px 0 0; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li.device { display: grid; grid-template-columns: 22px 1fr auto; gap: 4px 10px; align-items: center;
+              padding: 10px 0; border-bottom: 1px solid var(--line); }
+  li.device:last-child { border-bottom: 0; }
+  .name { font-weight: 560; }
+  .kind { color: var(--muted); font-size: 13px; margin-inline-start: 6px; font-weight: 400; }
+  .facts { grid-column: 2 / 3; color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; gap: 2px 14px; }
+  .facts b { color: var(--ink); font-weight: 560; font-variant-numeric: tabular-nums; }
+  .err { grid-column: 2 / 4; color: var(--fail); font-size: 13px; }
+
+  /* The one strong idea: how sure we are, drawn in the state mark itself.
+     measured = solid; reported = solid, lighter; assumed = dashed ring (we sent it, we didn't see it). */
+  .mark { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--muted); justify-self: center; }
+  .mark.on { background: var(--live); border-color: var(--live); }
+  .mark.on.reported { opacity: .65; }
+  .mark.assumed { background: transparent; border-style: dashed; border-color: var(--guess); }
+  .mark.assumed.on { background: color-mix(in srgb, var(--guess) 30%, transparent); }
+  .mark.unknown { border-style: dotted; }
+  .state { font-size: 13px; }
+  .state.assumed, .state.assumed b { color: var(--guess); }
+
+  .actions { grid-row: 1 / 3; grid-column: 3; display: flex; gap: 6px; align-items: center; }
+  button, select { font: inherit; font-size: 13.5px; color: var(--ink); background: transparent;
+                   border: 1px solid var(--line); border-radius: 7px; padding: 5px 11px; cursor: pointer; }
+  select { padding: 4px 6px; }
+  button:hover { border-color: var(--muted); }
+  button.go { background: var(--live); border-color: var(--live); color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  :focus-visible { outline: 2px solid var(--live); outline-offset: 2px; }
+  .confirm { color: var(--ink); font-size: 13px; }
+  .empty { color: var(--muted); padding: 18px 0; }
+  .legend { margin-top: 16px; color: var(--muted); font-size: 12.5px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .mark { width: 11px; height: 11px; }
+  @media (max-width: 420px) {
+    li.device { grid-template-columns: 22px 1fr; }
+    .actions { grid-row: auto; grid-column: 2; order: 1; }
+  }
+  @media (prefers-reduced-motion: no-preference) { .mark { transition: background .2s, border-color .2s; } }
+</style>
+</head>
+<body>
+<main id="app" aria-live="polite"></main>
+<script type="module">
+/*__EXT_APPS__*/
+
+const root = document.getElementById("app");
+let data = null;
+let busy = false;
+const pending = new Map(); // device id -> wanted on/off awaiting confirmation
+const minutes = new Map();
+
+const L = (k) => (data && data.labels[k]) || k;
+const el = (tag, attrs = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") n.className = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (v !== undefined && v !== false) n.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat()) if (c !== null && c !== undefined && c !== false) n.append(c);
+  return n;
+};
+
+const UNITS = { power_w: " W", current_a: " A", room_temperature_c: "°", target_temperature_c: "°" };
+const LABEL_OF = { power_w: "power", current_a: "current", time_left: "time_left",
+  room_temperature_c: "room_temp", target_temperature_c: "target_temp", mode: "mode" };
+
+function render() {
+  root.replaceChildren();
+  if (!data) return;
+  document.documentElement.lang = data.language;
+  document.documentElement.dir = data.dir;
+  const time = new Date(data.updated).toLocaleTimeString(data.language, { hour: "2-digit", minute: "2-digit" });
+  root.append(el("header", {},
+    el("h1", {}, L("title")),
+    el("span", { class: "updated" }, `${L("updated")} ${time}`),
+    el("button", { onclick: refresh, disabled: busy }, L("refresh"))));
+
+  if (data.devices.length === 0) { root.append(el("p", { class: "empty" }, L("no_devices"))); return; }
+
+  let siteKey = null, roomKey = null, list;
+  for (const d of data.devices) {
+    if ((d.site ?? "") !== siteKey) {
+      siteKey = d.site ?? ""; roomKey = null;
+      root.append(el("h2", {}, d.site ?? L("other_site")));
+    }
+    if ((d.room ?? "") !== roomKey) {
+      roomKey = d.room ?? "";
+      root.append(el("h3", {}, d.room ?? L("other_room")));
+      list = el("ul");
+      root.append(list);
+    }
+    list.append(deviceRow(d));
+  }
+  root.append(el("p", { class: "legend" },
+    ["measured", "reported", "assumed"].map((s) =>
+      el("span", { title: L(`source_hint.${s}`) }, el("i", { class: `mark on ${s}` }), L(`source.${s}`)))));
+}
+
+function deviceRow(d) {
+  const src = d.state_source ?? "measured";
+  const known = typeof d.on === "boolean";
+  const stateText = known ? L(d.on ? "on" : "off") : L("unknown");
+  const kindLabel = data.labels[`kind.${d.kind}`];
+  const facts = Object.entries(d.details).map(([k, v]) =>
+    el("span", {}, `${L(LABEL_OF[k] ?? k)} `, el("b", {}, el("bdi", { dir: "ltr" }, `${v}${UNITS[k] ?? ""}`))));
+
+  return el("li", { class: "device" },
+    el("i", { class: `mark ${known ? (d.on ? "on" : "off") : "unknown"} ${src}`, title: L(`source_hint.${src}`) }),
+    el("div", {},
+      el("span", { class: "name" }, d.name),
+      kindLabel && kindLabel.toLowerCase() !== d.name.toLowerCase() ? el("span", { class: "kind" }, kindLabel) : null),
+    actions(d),
+    el("div", { class: "facts" },
+      known
+        ? el("span", { class: `state ${src}`, title: L(`source_hint.${src}`) }, el("b", {}, stateText), ` (${L(`source.${src}`)})`)
+        : el("span", { class: "state" }, el("b", {}, stateText)),
+      facts),
+    d.error ? el("div", { class: "err" }, `${L("error")}: ${d.error}`) : null);
+}
+
+function actions(d) {
+  if (!d.power) return el("div", { class: "actions" });
+  const wanted = pending.get(d.id);
+  if (wanted !== undefined) {
+    return el("div", { class: "actions" },
+      el("span", { class: "confirm" }, L(wanted ? "turn_on" : "turn_off") + "?"),
+      el("button", { class: "go", disabled: busy, onclick: () => switchTo(d, wanted, true) }, L("confirm")),
+      el("button", { disabled: busy, onclick: () => { pending.delete(d.id); render(); } }, L("cancel")));
+  }
+  const timed = d.kind === "water_heater";
+  const box = el("div", { class: "actions" });
+  if (timed) {
+    const sel = el("select", { "aria-label": L("minutes"), disabled: busy,
+      onchange: (e) => minutes.set(d.id, Number(e.target.value)) },
+      [15, 30, 45, 60, 90].map((m) => el("option", { value: m, selected: (minutes.get(d.id) ?? 45) === m }, `${m}′`)));
+    box.append(sel);
+  }
+  box.append(
+    el("button", { class: d.on === false ? "go" : "", disabled: busy, onclick: () => ask(d, true) }, L("turn_on")),
+    el("button", { disabled: busy, onclick: () => ask(d, false) }, L("turn_off")));
+  return box;
+}
+
+function ask(d, on) {
+  if (d.power.needs_confirm) { pending.set(d.id, on); render(); return; }
+  switchTo(d, on, false);
+}
+
+async function switchTo(d, on, confirmed) {
+  pending.delete(d.id);
+  const args = { ...d.power.args, on };
+  if (on && d.kind === "water_heater") args.minutes = minutes.get(d.id) ?? 45;
+  if (confirmed) args.confirm = true;
+  busy = true; render();
+  try {
+    const r = await app.callServerTool({ name: d.power.tool, arguments: args });
+    if (r.isError) d.error = r.content?.[0]?.text ?? L("error");
+    else { d.error = undefined; await refresh(); return; }
+  } catch (e) { d.error = String(e?.message ?? e); }
+  busy = false; render();
+}
+
+async function refresh() {
+  busy = true; render();
+  try {
+    const r = await app.callServerTool({ name: "gesher_panel", arguments: {} });
+    if (r.structuredContent) data = r.structuredContent;
+  } finally { busy = false; render(); }
+}
+
+const app = new ExtApps.App({ name: "Gesher panel", version: "1" });
+app.ontoolresult = (r) => { if (r.structuredContent) { data = r.structuredContent; render(); } };
+const useHost = (ctx) => {
+  if (ctx?.styles?.variables) ExtApps.applyHostStyleVariables?.(ctx.styles.variables);
+  if (ctx?.theme) ExtApps.applyDocumentTheme?.(ctx.theme);
+};
+app.onhostcontextchanged = useHost;
+await app.connect();
+useHost(app.getHostContext?.());
+</script>
+</body>
+</html>

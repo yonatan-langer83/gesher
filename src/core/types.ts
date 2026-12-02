@@ -60,6 +60,20 @@ export interface DirectoryEntry extends DeviceNaming {
   kind: string;
   /** Connector id; its tools start with this prefix. */
   connector: string;
+  /**
+   * How the panel reads and switches this device. Always through the normal tools, so
+   * every safety rule (policy, confirmation, limits, loop guard) applies to clicks as well.
+   */
+  panel?: {
+    status: PanelCall & { /** The status tool returns a list: pick the item with this id. */ pick?: string };
+    power?: PanelCall;
+  };
+}
+
+/** A tool call the panel makes; it adds `on` (and `minutes`) to `args` for power. */
+export interface PanelCall {
+  tool: string;
+  args: Record<string, unknown>;
 }
 
 /** Factory every connector module exports. Receives its own config section. */

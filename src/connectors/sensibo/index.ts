@@ -34,7 +34,16 @@ export const createSensibo: ConnectorFactory<SensiboConfig> = (config, ctx) => {
   return {
     id: "sensibo",
     vendor: "Sensibo",
-    devices: () => (config.devices ?? []).map((d) => ({ ...naming(d), kind: "ac", connector: "sensibo" })),
+    devices: () =>
+      (config.devices ?? []).map((d) => ({
+        ...naming(d),
+        kind: "ac",
+        connector: "sensibo",
+        panel: {
+          status: { tool: "sensibo_list_acs", args: {}, pick: d.id },
+          power: { tool: "sensibo_set_ac", args: { id: d.id } },
+        },
+      })),
     tools: (): ToolDef[] => [
       {
         name: "sensibo_list_acs",

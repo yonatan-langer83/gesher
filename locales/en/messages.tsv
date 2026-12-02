@@ -39,3 +39,37 @@ tool.switcher_delete_schedule.title	Delete a Switcher schedule
 tool.switcher_ac_get_status.title	Air conditioner status (Switcher Breeze)
 tool.switcher_ac_set.title	Change the air conditioner (Switcher Breeze)
 tool.gesher_list_devices.title	All devices by place
+tool.gesher_panel.title	Device panel
+panel.title	Devices
+panel.refresh	Refresh
+panel.on	On
+panel.off	Off
+panel.unknown	State unknown
+panel.turn_on	Turn on
+panel.turn_off	Turn off
+panel.confirm	Confirm
+panel.cancel	Cancel
+panel.minutes	Minutes until auto-off
+panel.power	Power
+panel.current	Current
+panel.time_left	Time left
+panel.room_temp	Room
+panel.target_temp	Set to
+panel.mode	Mode
+panel.error	Problem
+panel.no_devices	No devices yet. Add them to config.json, then refresh.
+panel.other_site	Other places
+panel.other_room	No room set
+panel.updated	Updated
+panel.source.measured	measured
+panel.source.reported	reported
+panel.source.assumed	assumed
+panel.source_hint.measured	Read from the device itself.
+panel.source_hint.reported	Reported by the vendor's service.
+panel.source_hint.assumed	The last command sent by infrared. The device can't confirm it.
+panel.kind.water_heater	Water heater
+panel.kind.ac	AC
+panel.kind.switch	Switch
+panel.kind.plug	Plug
+panel.kind.light	Light
+panel.summary	Showing {count} devices in the Gesher panel.

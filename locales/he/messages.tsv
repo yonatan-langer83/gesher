@@ -40,3 +40,37 @@ tool.switcher_delete_schedule.title	מחיקת תזמון של Switcher
 tool.switcher_ac_get_status.title	מצב המזגן (Switcher Breeze)
 tool.switcher_ac_set.title	שינוי הגדרות המזגן (Switcher Breeze)
 tool.gesher_list_devices.title	כל המכשירים לפי מקום
+tool.gesher_panel.title	לוח המכשירים
+panel.title	מכשירים
+panel.refresh	רענון
+panel.on	פועל
+panel.off	כבוי
+panel.unknown	המצב לא ידוע
+panel.turn_on	הפעלה
+panel.turn_off	כיבוי
+panel.confirm	אישור
+panel.cancel	ביטול
+panel.minutes	דקות עד כיבוי אוטומטי
+panel.power	הספק
+panel.current	זרם
+panel.time_left	זמן שנותר
+panel.room_temp	בחדר
+panel.target_temp	מכוון ל־
+panel.mode	מצב עבודה
+panel.error	בעיה
+panel.no_devices	עדיין אין מכשירים. יש להוסיף אותם ל־config.json ולרענן.
+panel.other_site	מקומות אחרים
+panel.other_room	בלי חדר
+panel.updated	עודכן
+panel.source.measured	נמדד
+panel.source.reported	דווח
+panel.source.assumed	משוער
+panel.source_hint.measured	נקרא מהמכשיר עצמו.
+panel.source_hint.reported	דווח על ידי השירות של היצרן.
+panel.source_hint.assumed	הפקודה האחרונה שנשלחה באינפרא־אדום. המכשיר לא יכול לאשר אותה.
+panel.kind.water_heater	דוד מים
+panel.kind.ac	מזגן
+panel.kind.switch	מפסק
+panel.kind.plug	שקע
+panel.kind.light	תאורה
+panel.summary	מוצגים {count} מכשירים בלוח של Gesher.

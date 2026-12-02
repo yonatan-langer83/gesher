@@ -186,6 +186,14 @@ Design rules: connectors only translate between a vendor API and simple tools; a
 
 ---
 
+## Device panel
+
+Ask your AI to "open the Gesher panel". Clients that support MCP Apps (Claude, ChatGPT, VS Code, Goose) show one clean view of every device by site and room, with on/off buttons.
+
+- **How sure is the state?** A solid dot means measured on the device; a dashed ring means *assumed* (the last infrared command, which the AC can't confirm).
+- **Same rules as the AI.** Every click goes through the normal Gesher tools: confirmation, safety limits, policy and the loop guard all apply. Devices you can't read are not shown; buttons you may not use are not shown.
+- English and Hebrew (right-to-left); follows the client's light or dark theme. Works without internet access from the panel itself.
+
 ## Provider specs
 
 Each provider gets a spec with real recorded answers and contract tests, so updates don't break what works (Switcher done, others next): [docs/providers](docs/providers/README.md).

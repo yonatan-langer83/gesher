@@ -49,7 +49,15 @@ export const createShelly: ConnectorFactory<ShellyConfig> = (config, ctx) => {
     id: "shelly",
     vendor: "Shelly (Allterco)",
     devices: () =>
-      devices.map((d) => ({ ...naming(d), kind: d.role === "boiler" ? "water_heater" : d.role ?? "switch", connector: "shelly" })),
+      devices.map((d) => ({
+        ...naming(d),
+        kind: d.role === "boiler" ? "water_heater" : d.role ?? "switch",
+        connector: "shelly",
+        panel: {
+          status: { tool: "shelly_get_status", args: { device: d.id } },
+          power: { tool: "shelly_set_switch", args: { device: d.id } },
+        },
+      })),
     tools: (): ToolDef[] => [
       {
         name: "shelly_list_devices",
