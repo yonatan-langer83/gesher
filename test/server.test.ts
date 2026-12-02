@@ -126,7 +126,7 @@ test("all tools are listed", async () => {
   const { client } = await connect(config);
   const names = (await client.listTools()).tools.map((t) => t.name).sort();
   assert.deepEqual(names, [
-    "sensibo_list_acs", "sensibo_set_ac", "shelly_get_status", "shelly_list_devices",
+    "gesher_list_devices", "sensibo_list_acs", "sensibo_set_ac", "shelly_get_status", "shelly_list_devices",
     "shelly_set_switch", "solaredge_overview", "solaredge_power_now",
     "switcher_ac_get_status", "switcher_ac_set",
     "switcher_create_schedule", "switcher_delete_schedule", "switcher_get_status",
@@ -377,7 +377,7 @@ test("switcher: with an AC configured, boiler tools still pick the only water he
   const st = JSON.parse((await call("switcher_get_status", {})).text);
   assert.equal(st.device, "dud");
   const list = JSON.parse((await call("switcher_list_devices", {})).text);
-  assert.deepEqual(list.map((d: { id: string; kind: string }) => [d.id, d.kind]), [["dud", "switch"], ["ac", "ac"]]);
+  assert.deepEqual(list.map((d: { id: string; kind: string }) => [d.id, d.kind]), [["dud", "water_heater"], ["ac", "ac"]]);
 });
 
 test("infrared ACs: a settings change without explicit on/off is refused, so it can never switch the AC by memory", async () => {
@@ -410,4 +410,42 @@ test("every status says where its on/off comes from", async () => {
   assert.equal(JSON.parse((await call("solaredge_power_now", {})).text).state_source, "measured");
   assert.equal(JSON.parse((await call("sensibo_list_acs", {})).text)[0].state_source, "assumed");
   assert.equal(JSON.parse((await call("switcher_ac_get_status", {})).text).state_source, "assumed");
+});
+
+test("device naming: one directory across brands by site and room; tools accept names and aliases", async () => {
+  const multi: AppConfig = {
+    language: "he",
+    connectors: {
+      shelly: { devices: [{ id: "tlv-shutters", name: "Shutters", site: "Tel Aviv office", room: "Meeting room 4", host: "192.168.2.20", role: "other" }] },
+      switcher: {
+        bridgeUrl: "http://192.168.1.10:8000",
+        devices: [
+          { id: "home-boiler", name: "דוד שמש", site: "Home", room: "Bathroom", type: "touch", deviceId: "a1b2c3", ip: "192.168.1.60", role: "boiler" },
+          { id: "haifa-ac", name: "מזגן משרד", aliases: ["office AC", "המזגן במשרד"], site: "Haifa office", room: "My office", type: "breeze", deviceId: "d4e5f6", ip: "192.168.1.70" },
+          { id: "tlv-ac", name: "AC", site: "Tel Aviv office", room: "Meeting room 4", type: "breeze", deviceId: "f7a8b9", ip: "192.168.2.71" },
+          { id: "home-ac", name: "AC", site: "Home", room: "Living room", type: "breeze", deviceId: "c1c2c3", ip: "192.168.1.72" },
+        ],
+      },
+    },
+  };
+  const { call, calls } = await connect(multi);
+
+  const all = JSON.parse((await call("gesher_list_devices", {})).text) as { id: string; kind: string; connector: string; site: string }[];
+  assert.equal(all.length, 5);
+  assert.deepEqual(all.find((d) => d.id === "tlv-shutters"), { id: "tlv-shutters", name: "Shutters", site: "Tel Aviv office", room: "Meeting room 4", kind: "other", connector: "shelly" });
+
+  const haifa = JSON.parse((await call("gesher_list_devices", { site: "haifa", kind: "ac" })).text) as { id: string }[];
+  assert.deepEqual(haifa.map((d) => d.id), ["haifa-ac"]);
+  const room4 = JSON.parse((await call("gesher_list_devices", { room: "meeting room 4" })).text) as { id: string }[];
+  assert.deepEqual(room4.map((d) => d.id).sort(), ["tlv-ac", "tlv-shutters"]);
+
+  // By alias, in English or Hebrew, case-insensitive.
+  await call("switcher_ac_get_status", { device: "Office AC" });
+  assert.ok(calls.some((c) => c.includes("get_breeze_state?type=breeze&id=d4e5f6")));
+  await call("switcher_ac_get_status", { device: "המזגן במשרד" });
+
+  // A name shared by two ACs is not guessed.
+  const amb = await call("switcher_ac_get_status", { device: "ac" });
+  assert.equal(amb.isError, true);
+  assert.match(amb.text, /מתאים לכמה מכשירים: tlv-ac, home-ac/);
 });

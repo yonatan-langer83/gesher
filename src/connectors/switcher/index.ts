@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 import { getJson } from "../../core/http.js";
-import { checkBoilerMinutes, findDevice, requireExplicitPower, SafetyError, UserError, type ConnectorFactory, type ToolDef } from "../../core/types.js";
+import { checkBoilerMinutes, findDevice, naming, requireExplicitPower, SafetyError, UserError, type ConnectorFactory, type DeviceNaming, type ToolDef } from "../../core/types.js";
 
 /**
  * Switcher (Israeli brand): water heater (dud shemesh) switches, plugs, Touch.
@@ -49,10 +49,7 @@ const FAN_LEVELS = ["low", "medium", "high", "auto"] as const;
 /** Target temperature used when turning an AC on and the stored target is unusable (e.g. 0). */
 export const DEFAULT_AC_TEMP_C = 24;
 
-export interface SwitcherDevice {
-  /** Your own short id, e.g. "boiler". */
-  id: string;
-  name: string;
+export interface SwitcherDevice extends DeviceNaming {
   /** Device model as the bridge names it. */
   type: (typeof TYPES)[number];
   /** Switcher device id (6 hex characters). */
@@ -86,6 +83,9 @@ interface PendingOneTime {
   /** ISO time after which the schedule has run and can be removed. */
   deleteAfter: string;
 }
+
+const kindOf = (d: SwitcherDevice) =>
+  d.type === "breeze" ? "ac" : d.role === "boiler" ? "water_heater" : d.role === "plug" || d.type === "plug" ? "plug" : "switch";
 
 export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) => {
   const all = config.devices ?? [];
@@ -251,7 +251,7 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
       description: "List the configured Switcher devices: water heater switches and plugs (role), and air conditioners (kind: ac).",
       risk: "read",
       input: {},
-      run: async () => all.map(({ id, name, role, type }) => (type === "breeze" ? { id, name, kind: "ac" } : { id, name, kind: "switch", role: role ?? "other" })),
+      run: async () => all.map((d) => ({ ...naming(d), kind: kindOf(d), ...(d.type !== "breeze" && { role: d.role ?? "other" }) })),
     },
     {
       name: "switcher_get_status",
@@ -259,7 +259,7 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
         "Read a Switcher device: on/off, live power (W), current (A), time left until auto-off and the auto-shutdown setting.",
       risk: "read",
       input: {
-        device: z.string().optional().describe("Device id from switcher_list_devices. May be omitted when only one device is configured."),
+        device: z.string().optional().describe("Device id, name or alias (see gesher_list_devices). May be omitted when only one device is configured."),
       },
       run: async (a) => status(findDevice(devices, a.device as string | undefined)),
     },
@@ -270,7 +270,7 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
         "(Switcher's own timer); if omitted, the device's default duration is used (45 minutes for water heaters).",
       risk: "write",
       input: {
-        device: z.string().optional().describe("Device id. May be omitted when only one device is configured."),
+        device: z.string().optional().describe("Device id, name or alias. May be omitted when only one device is configured."),
         on: z.boolean(),
         minutes: z.number().int().positive().optional().describe("Auto-off after N minutes (default: device default)"),
       },
@@ -292,7 +292,7 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
         "List the schedules stored on a Switcher device (they run on the device itself, even when this server is off): " +
         "id, start and end time (local time), days, recurring, and whether Gesher will delete it after it runs once.",
       risk: "read",
-      input: { device: z.string().optional().describe("Device id. May be omitted when only one device is configured.") },
+      input: { device: z.string().optional().describe("Device id, name or alias. May be omitted when only one device is configured.") },
       run: async (a) => {
         const d = findDevice(devices, a.device as string | undefined);
         const list = await listSchedules(d);
@@ -312,7 +312,7 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
         "A device has a limited number of schedule slots (about 8).",
       risk: "write",
       input: {
-        device: z.string().optional().describe("Device id. May be omitted when only one device is configured."),
+        device: z.string().optional().describe("Device id, name or alias. May be omitted when only one device is configured."),
         start: z.string().regex(HHMM).describe("Start time, 24h HH:MM, e.g. 06:00"),
         duration_minutes: z.number().int().positive().optional().describe("How long to stay on (default: device default)"),
         days: z.array(z.enum(DAYS)).optional().describe("Only for repeating schedules: the weekdays to repeat on"),
@@ -371,7 +371,7 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
       description: "Delete a schedule from the Switcher device, by its id from switcher_list_schedules.",
       risk: "write",
       input: {
-        device: z.string().optional().describe("Device id. May be omitted when only one device is configured."),
+        device: z.string().optional().describe("Device id, name or alias. May be omitted when only one device is configured."),
         schedule_id: z.string().describe("Schedule id from switcher_list_schedules"),
       },
       run: async (a) => {
@@ -389,7 +389,7 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
         "state_source is 'assumed': on/off and settings are what the Breeze last sent by infrared; it cannot see a change made with " +
         "the AC's own remote. Say 'according to the last command' rather than stating it as fact.",
       risk: "read",
-      input: { device: z.string().optional().describe("AC id from switcher_list_devices. May be omitted when only one AC is configured.") },
+      input: { device: z.string().optional().describe("AC id, name or alias (see gesher_list_devices). May be omitted when only one AC is configured.") },
       run: async (a) => acStatus(findDevice(acs, a.device as string | undefined)),
     },
     {
@@ -401,7 +401,7 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
         "When turning on without a target temperature, the current target is kept, or the device default (usually 24 °C) if it is unusable.",
       risk: "write",
       input: {
-        device: z.string().optional().describe("AC id. May be omitted when only one AC is configured."),
+        device: z.string().optional().describe("AC id, name or alias. May be omitted when only one AC is configured."),
         on: z.boolean().optional(),
         mode: z.enum(AC_MODES).optional(),
         target_temperature_c: z.number().int().optional(),
@@ -439,5 +439,10 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
     },
   ];
 
-  return { id: "switcher", vendor: "Switcher", tools: () => tools.map(withCleanup) };
+  return {
+    id: "switcher",
+    vendor: "Switcher",
+    tools: () => tools.map(withCleanup),
+    devices: () => all.map((d) => ({ ...naming(d), kind: kindOf(d), connector: "switcher" })),
+  };
 };

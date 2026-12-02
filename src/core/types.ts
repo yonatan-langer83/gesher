@@ -33,6 +33,33 @@ export interface Connector {
   /** Vendor / product name for humans. */
   vendor: string;
   tools(): ToolDef[];
+  /** The configured devices, for the shared device directory (gesher_list_devices). */
+  devices?(): DirectoryEntry[];
+}
+
+/**
+ * How people name a device. Shared by every connector, so "the AC in my office in Haifa" or
+ * "the shutters in meeting room 4 in Tel Aviv" can be resolved the same way for every brand.
+ */
+export interface DeviceNaming {
+  /** Short stable id, e.g. "haifa-office-ac". */
+  id: string;
+  /** Display name, in the language people use, e.g. "מזגן משרד". */
+  name: string;
+  /** Other names people use, in any language: ["office AC", "המזגן במשרד"]. */
+  aliases?: string[];
+  /** Building or location, e.g. "Haifa office", "Home". */
+  site?: string;
+  /** Room or area, e.g. "Meeting room 4", "Living room". */
+  room?: string;
+}
+
+/** One line in the shared device directory. */
+export interface DirectoryEntry extends DeviceNaming {
+  /** What it is: water_heater, plug, light, ac, solar, shutter, … */
+  kind: string;
+  /** Connector id; its tools start with this prefix. */
+  connector: string;
 }
 
 /** Factory every connector module exports. Receives its own config section. */
@@ -106,15 +133,30 @@ export class UserError extends TranslatedError {}
  * Shared helper: find a configured device by id or throw a translated error.
  * With exactly one device configured, the id may be left out ("what's the boiler doing?").
  */
-export function findDevice<D extends { id: string }>(devices: D[], id: string | undefined): D {
+export function findDevice<D extends { id: string; name?: string; aliases?: string[] }>(devices: D[], ref: string | undefined): D {
   const known = devices.map((x) => x.id).join(", ");
-  if (id === undefined || id === "") {
+  if (ref === undefined || ref.trim() === "") {
     if (devices.length === 1) return devices[0]!;
     throw new UserError("error.device_required", { known });
   }
-  const d = devices.find((x) => x.id === id);
-  if (!d) throw new UserError("error.unknown_device", { device: id, known });
-  return d;
+  const byId = devices.find((x) => x.id === ref);
+  if (byId) return byId;
+  // Also accept the display name or an alias (case- and space-insensitive).
+  const key = normalizeName(ref);
+  const byName = devices.filter((x) => [x.name, ...(x.aliases ?? [])].some((n) => n !== undefined && normalizeName(n) === key));
+  if (byName.length === 1) return byName[0]!;
+  if (byName.length > 1) throw new UserError("error.device_ambiguous", { device: ref, matches: byName.map((x) => x.id).join(", ") });
+  throw new UserError("error.unknown_device", { device: ref, known });
+}
+
+/** Lowercase, trimmed, single spaces; Hebrew and other scripts unchanged. */
+export function normalizeName(s: string): string {
+  return s.normalize("NFC").trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+/** Pick the naming fields of a configured device for the directory. */
+export function naming(d: DeviceNaming): DeviceNaming {
+  return { id: d.id, name: d.name, ...(d.aliases && { aliases: d.aliases }), ...(d.site && { site: d.site }), ...(d.room && { room: d.room }) };
 }
 
 /** Shared boiler / heavy-load rule used by every relay connector. */

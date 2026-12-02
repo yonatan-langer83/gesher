@@ -19,6 +19,7 @@ error.schedule_not_deleted	The Switcher did not confirm deleting schedule {id}: 
 error.ac_no_remote	No remote profile for "{device}". Add "remoteId" (e.g. ELEC7014) to its config.
 error.ac_power_required	Say whether the AC should be on or off with this change: the controller sends the full state by infrared and cannot see the AC's real state, so a change without on/off could switch it.
 error.nothing_to_change	Nothing to change: give on/off and the settings to set.
+error.device_ambiguous	"{device}" matches several devices: {matches}. Say which one (use the id, or add site and room).
 error.generic	Error: {message}
 
 # Tool titles (shown to people in the AI app)
@@ -37,3 +38,4 @@ tool.switcher_create_schedule.title	Create a Switcher schedule
 tool.switcher_delete_schedule.title	Delete a Switcher schedule
 tool.switcher_ac_get_status.title	Air conditioner status (Switcher Breeze)
 tool.switcher_ac_set.title	Change the air conditioner (Switcher Breeze)
+tool.gesher_list_devices.title	All devices by place

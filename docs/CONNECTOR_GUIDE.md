@@ -56,7 +56,13 @@ tool.acme_get_status.title	Acme device status
 tool.acme_get_status.title	מצב מכשיר Acme
 ```
 
-## 5. Rules
+## 5. Naming and the device directory
+
+- Device config types extend `DeviceNaming` (`id`, `name`, `aliases`, `site`, `room`).
+- Look devices up with `findDevice(devices, ref)`: it accepts id, name or alias and refuses ambiguous names.
+- Implement `devices()` on the connector so every device appears in `gesher_list_devices` with its `kind` (water_heater, plug, switch, light, ac, shutter, solar, …).
+
+## 6. Rules
 
 - **Pick the risk honestly.** Anything that moves, heats, opens or arms is at least `write`. Gates, doors, locks, alarms and main circuits are `critical`.
 - **Enforce physical limits** inside `run` with `ctx.limits`, and throw `new SafetyError("<message key>", { …params })`. New messages go into every language. Use the shared `checkBoilerMinutes` for water heaters.
@@ -69,7 +75,7 @@ tool.acme_get_status.title	מצב מכשיר Acme
 - **Respect rate limits.** Note quotas in a comment at the top of the file.
 - **Local first** when the device supports it: faster, works without internet.
 
-## 6. Test without hardware
+## 7. Test without hardware
 
 Add cases to `test/` with a fake `fetch` that answers like the real API (see `test/server.test.ts`). Cover: listing tools, one read, one write, every safety limit. The translation checks will tell you if a title is missing.
 
@@ -77,6 +83,6 @@ Add cases to `test/` with a fake `fetch` that answers like the real API (see `te
 npm test
 ```
 
-## 7. Document
+## 8. Document
 
 A row in the device table of `README.md` **and** `README.he.md`, and the setup guide in `docs/connectors/<vendor>.md`.

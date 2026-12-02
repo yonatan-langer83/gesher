@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { getJson } from "../../core/http.js";
-import { checkBoilerMinutes, findDevice, type ConnectorFactory, type ToolDef } from "../../core/types.js";
+import { checkBoilerMinutes, findDevice, naming, type ConnectorFactory, type DeviceNaming, type ToolDef } from "../../core/types.js";
 
 /**
  * Shelly Gen2+ devices (Plus / Pro / Gen3) over the LOCAL network.
@@ -10,10 +10,7 @@ import { checkBoilerMinutes, findDevice, type ConnectorFactory, type ToolDef } f
  * Very common in Israel for the water boiler (dud shemesh) on a Shelly Pro / 1PM relay.
  */
 
-export interface ShellyDevice {
-  /** Your own short id, e.g. "boiler". */
-  id: string;
-  name: string;
+export interface ShellyDevice extends DeviceNaming {
   /** IP or hostname on the local network. */
   host: string;
   /** Switch channel, usually 0. */
@@ -51,13 +48,15 @@ export const createShelly: ConnectorFactory<ShellyConfig> = (config, ctx) => {
   return {
     id: "shelly",
     vendor: "Shelly (Allterco)",
+    devices: () =>
+      devices.map((d) => ({ ...naming(d), kind: d.role === "boiler" ? "water_heater" : d.role ?? "switch", connector: "shelly" })),
     tools: (): ToolDef[] => [
       {
         name: "shelly_list_devices",
         description: "List the configured Shelly relays (boiler, lights, pumps) with their role.",
         risk: "read",
         input: {},
-        run: async () => devices.map(({ id, name, role }) => ({ id, name, role: role ?? "other" })),
+        run: async () => devices.map((d) => ({ ...naming(d), role: d.role ?? "other" })),
       },
       {
         name: "shelly_get_status",

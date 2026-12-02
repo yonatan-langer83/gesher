@@ -106,6 +106,16 @@ Add it to Claude Desktop (`claude_desktop_config.json`):
 
 Only connectors that have a section in `config.json` are enabled. Shelly is reached on your local network, so the server must run on a machine in the same network as the device.
 
+### Naming devices: sites, rooms, aliases
+
+Every device can have a `site`, a `room` and `aliases`, in any language. The AI then understands requests like *"turn on the AC in my office in Haifa"* or *"close the shutters in meeting room 4 in Tel Aviv"*:
+
+```json
+{ "id": "haifa-ac", "name": "מזגן משרד", "aliases": ["office AC", "המזגן במשרד"], "site": "Haifa office", "room": "My office", … }
+```
+
+`gesher_list_devices` lists every device of every brand by site and room. Every tool accepts a device's id, name or alias; a name that fits several devices is never guessed.
+
 ### Configuration
 
 ```jsonc
@@ -133,6 +143,7 @@ When only one device of a brand is configured, `device` can be left out ("what's
 
 | Tool | Risk | What it does |
 |---|---|---|
+| `gesher_list_devices` | read | Every device of every brand, by site and room, with aliases; filters: site, room, kind |
 | `shelly_list_devices` | read | Configured relays and their role |
 | `shelly_get_status` | read | On/off, live watts, voltage, energy |
 | `shelly_set_switch` | write | On/off with automatic hardware off-timer |
@@ -178,12 +189,16 @@ Design rules: connectors only translate between a vendor API and simple tools; a
 ## Roadmap
 
 1. **v0.1** — Shelly, Sensibo, SolarEdge, safety pipeline ✅
-2. **v0.2** — Switcher, English + Hebrew ✅ · v0.2.1: first real-device test, Windows guide, device optional when only one is configured · v0.2.2: Switcher schedules · v0.2.3: schedules verified on a real device; bridge time zone · v0.2.4: once by default (also for tomorrow), default duration 45 min · v0.2.6: Switcher Breeze AC · v0.2.7: honest state (`state_source`), no AC switching by memory
+2. **v0.2** — Switcher, English + Hebrew ✅ · v0.2.1: first real-device test, Windows guide, device optional when only one is configured · v0.2.2: Switcher schedules · v0.2.3: schedules verified on a real device; bridge time zone · v0.2.4: once by default (also for tomorrow), default duration 45 min · v0.2.6: Switcher Breeze AC · v0.2.7: honest state (`state_source`), no AC switching by memory · v0.2.8: device names, aliases, sites and rooms
 3. **v0.3** — CoolAutomation; solar-surplus water heater routine as a ready-made prompt; remote (Streamable HTTP) transport with authentication; Somfy, Enphase
 4. **v0.4** — Critical-category connectors (PalGate, locks, alarms) with mandatory confirmation and audit log
 5. **Hosted version** — for people who don't want to run a server: managed credentials, multi-site, WhatsApp interface
 
 ---
+
+## Works with code-executing agents (Code Mode)
+
+Gesher is a standard MCP server, so agents that turn MCP tools into a code API (e.g. Cloudflare's Code Mode) can use it as is: one script can, for example, turn off every AC in a site. Tool descriptions become the documentation those agents read, so they are kept precise. Safety rules still apply to every call.
 
 ## Contributing
 

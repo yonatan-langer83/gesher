@@ -33,7 +33,7 @@ Give the device a fixed IP in your router, so it doesn't change.
 "switcher": {
   "bridgeUrl": "http://192.168.1.10:8000",
   "devices": [
-    { "id": "boiler", "name": "Dud shemesh", "type": "touch", "deviceId": "a1b2c3", "ip": "192.168.1.60", "role": "boiler" }
+    { "id": "boiler", "name": "Dud shemesh", "aliases": ["דוד", "water heater"], "site": "Home", "room": "Bathroom", "type": "touch", "deviceId": "a1b2c3", "ip": "192.168.1.60", "role": "boiler" }
   ]
 }
 ```

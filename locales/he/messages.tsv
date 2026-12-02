@@ -20,6 +20,7 @@ error.schedule_not_deleted	ה־Switcher לא אישר את מחיקת התזמו
 error.ac_no_remote	אין פרופיל שלט ל־"{device}". יש להוסיף "remoteId" (למשל ELEC7014) להגדרות שלו.
 error.ac_power_required	יש לציין אם המזגן צריך להיות דלוק או כבוי עם השינוי הזה: הבקר שולח את כל המצב באינפרא־אדום ולא רואה את המצב האמיתי של המזגן, ולכן שינוי בלי הדלקה או כיבוי עלול להדליק או לכבות אותו.
 error.nothing_to_change	אין מה לשנות: יש לציין הדלקה או כיבוי ואת ההגדרות.
+error.device_ambiguous	"{device}" מתאים לכמה מכשירים: {matches}. יש לציין איזה מהם (לפי המזהה, או עם האתר והחדר).
 error.generic	שגיאה: {message}
 
 # Tool titles (shown to people in the AI app)
@@ -38,3 +39,4 @@ tool.switcher_create_schedule.title	יצירת תזמון ל־Switcher
 tool.switcher_delete_schedule.title	מחיקת תזמון של Switcher
 tool.switcher_ac_get_status.title	מצב המזגן (Switcher Breeze)
 tool.switcher_ac_set.title	שינוי הגדרות המזגן (Switcher Breeze)
+tool.gesher_list_devices.title	כל המכשירים לפי מקום

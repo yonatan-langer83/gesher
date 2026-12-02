@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { getJson } from "../../core/http.js";
-import { requireExplicitPower, SafetyError, UserError, type ConnectorFactory, type ToolDef } from "../../core/types.js";
+import { naming, normalizeName, requireExplicitPower, SafetyError, UserError, type DeviceNaming, type ConnectorFactory, type ToolDef } from "../../core/types.js";
 
 /**
  * Sensibo AC controllers (Israeli company), via the official cloud API v2.
@@ -11,6 +11,8 @@ import { requireExplicitPower, SafetyError, UserError, type ConnectorFactory, ty
 export interface SensiboConfig {
   apiKey: string;
   baseUrl?: string;
+  /** Optional names and places per AC; `id` is the Sensibo pod id (from sensibo_list_acs). */
+  devices?: DeviceNaming[];
 }
 
 const MODES = ["cool", "heat", "fan", "dry", "auto"] as const;
@@ -32,6 +34,7 @@ export const createSensibo: ConnectorFactory<SensiboConfig> = (config, ctx) => {
   return {
     id: "sensibo",
     vendor: "Sensibo",
+    devices: () => (config.devices ?? []).map((d) => ({ ...naming(d), kind: "ac", connector: "sensibo" })),
     tools: (): ToolDef[] => [
       {
         name: "sensibo_list_acs",
@@ -44,6 +47,10 @@ export const createSensibo: ConnectorFactory<SensiboConfig> = (config, ctx) => {
           (await listPods()).map((p) => ({
             id: p.id,
             room: p.room?.name,
+            ...(() => {
+              const n = (config.devices ?? []).find((d) => d.id === p.id);
+              return n ? { name: n.name, site: n.site ?? null, place: n.room ?? null, aliases: n.aliases ?? [] } : {};
+            })(),
             ac: p.acState,
             state_source: "assumed",
             room_temperature_c: p.measurements?.temperature,
@@ -58,7 +65,7 @@ export const createSensibo: ConnectorFactory<SensiboConfig> = (config, ctx) => {
           "'Set the AC to 22' means on: true, target 22. If unclear, ask the user. Other fields you don't pass keep their value.",
         risk: "write",
         input: {
-          id: z.string().optional().describe("AC id from sensibo_list_acs. May be omitted when there is only one AC."),
+          id: z.string().optional().describe("AC id, name or alias (see gesher_list_devices / sensibo_list_acs). May be omitted when there is only one AC."),
           on: z.boolean().optional(),
           mode: z.enum(MODES).optional(),
           target_temperature_c: z.number().int().optional(),
@@ -74,7 +81,11 @@ export const createSensibo: ConnectorFactory<SensiboConfig> = (config, ctx) => {
           if (a.id === undefined && pods.length !== 1) {
             throw new UserError("error.device_required", { known: pods.map((p) => p.id).join(", ") });
           }
-          const pod = a.id === undefined ? pods[0] : pods.find((p) => p.id === a.id);
+          const named = (config.devices ?? []).find(
+            (d) => a.id !== undefined && [d.name, ...(d.aliases ?? [])].some((n) => normalizeName(n) === normalizeName(String(a.id))),
+          );
+          const podId = named?.id ?? (a.id as string | undefined);
+          const pod = podId === undefined ? pods[0] : pods.find((p) => p.id === podId);
           if (!pod) throw new UserError("error.unknown_device_lookup", { device: String(a.id), tool: "sensibo_list_acs" });
           const acState = {
             ...pod.acState,

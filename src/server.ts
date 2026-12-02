@@ -6,9 +6,16 @@ import { CONNECTORS } from "./connectors/index.js";
 import { resolveLimits, type AppConfig } from "./core/config.js";
 import { createTranslator, SOURCE_LANG, type Translate } from "./core/i18n.js";
 import { decide, LoopGuard } from "./core/policy.js";
-import { SafetyError, TranslatedError, type ConnectorContext, type ToolDef } from "./core/types.js";
+import {
+  normalizeName,
+  SafetyError,
+  TranslatedError,
+  type ConnectorContext,
+  type DirectoryEntry,
+  type ToolDef,
+} from "./core/types.js";
 
-export const VERSION = "0.2.7";
+export const VERSION = "0.2.8";
 
 type Text = { content: { type: "text"; text: string }[]; isError?: boolean };
 const reply = (data: unknown, isError = false): Text => ({
@@ -39,12 +46,43 @@ export function buildTools(cfg: AppConfig, opts: ServerOptions = {}, t: Translat
     background: opts.background ?? false,
   };
   const tools: ToolDef[] = [];
+  const directory: DirectoryEntry[] = [];
   for (const [id, section] of Object.entries(cfg.connectors)) {
     const factory = CONNECTORS[id];
     if (!factory) throw new Error(`Unknown connector "${id}". Available: ${Object.keys(CONNECTORS).join(", ")}`);
-    tools.push(...factory(section, ctx).tools());
+    const connector = factory(section, ctx);
+    tools.push(...connector.tools());
+    directory.push(...(connector.devices?.() ?? []));
   }
-  return tools;
+  return [directoryTool(directory), ...tools];
+}
+
+/**
+ * One list of every configured device, across all brands, with site, room and aliases.
+ * The AI uses it to resolve requests like "the AC in my office in Haifa".
+ */
+function directoryTool(directory: DirectoryEntry[]): ToolDef {
+  return {
+    name: "gesher_list_devices",
+    description:
+      "List ALL configured devices across all brands, grouped by site and room, with names and aliases. " +
+      "Use it first to resolve requests like 'the AC in my office in Haifa' or 'the shutters in meeting room 4 in Tel Aviv'. " +
+      "Then call the device's connector tools (the `connector` field is the tool name prefix) with its id, name or alias. " +
+      "Optional filters narrow the list; matching is case-insensitive and also checks aliases.",
+    risk: "read",
+    input: {
+      site: z.string().optional().describe("Filter by site, e.g. 'Haifa office'"),
+      room: z.string().optional().describe("Filter by room, e.g. 'Meeting room 4'"),
+      kind: z.string().optional().describe("Filter by kind: water_heater, plug, switch, light, ac, …"),
+    },
+    run: async (a) => {
+      const has = (v: string | undefined, f: unknown) =>
+        f === undefined || (v !== undefined && normalizeName(v).includes(normalizeName(String(f))));
+      return directory
+        .filter((d) => has(d.site, a.site) && has(d.room, a.room) && (a.kind === undefined || d.kind === a.kind))
+        .sort((x, y) => `${x.site ?? ""}|${x.room ?? ""}|${x.name}`.localeCompare(`${y.site ?? ""}|${y.room ?? ""}|${y.name}`, "he"));
+    },
+  };
 }
 
 /**
