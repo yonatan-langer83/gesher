@@ -18,6 +18,8 @@ function fakeFetch() {
   const device = {
     schedules: [{ schedule_id: "0", recurring: true, days: ["SUNDAY", "MONDAY"], start_time: "06:00", end_time: "06:45", duration: "0:45:00", display: "x" }] as FakeSchedule[],
     nextId: 1,
+    /** The fake Breeze AC, as the bridge serializes it (enum names). */
+    ac: { state: "OFF", mode: "COOL", fan_level: "AUTO", temperature: 21.6, target_temperature: 0, swing: "OFF", remote_id: "ELEC7014" } as Record<string, unknown>,
     dropCreates: false,
     ignoreDeletes: false,
   };
@@ -35,6 +37,14 @@ function fakeFetch() {
     if (url.includes("/switcher/get_state")) body = { state: "ON", power_consumption: 2800, electric_current: 12.1, time_left: "00:44:59", auto_shutdown: "03:00:00" };
     if (url.includes("/switcher/turn_")) body = { successful: true };
     if (url.includes("/switcher/get_schedules")) body = device.schedules;
+    if (url.includes("/switcher/get_breeze_state")) body = device.ac;
+    if (url.includes("/switcher/control_breeze_device")) {
+      const req = JSON.parse(String(init?.body)) as Record<string, string | number>;
+      if (req.device_state) device.ac.state = String(req.device_state).toUpperCase();
+      if (req.thermostat_mode) device.ac.mode = String(req.thermostat_mode).toUpperCase();
+      if (req.target_temp) device.ac.target_temperature = Number(req.target_temp);
+      body = {};
+    }
     if (url.includes("/switcher/create_schedule")) {
       const req = JSON.parse(String(init?.body)) as { start: string; stop: string; days: string[] };
       if (!device.dropCreates) {
@@ -66,7 +76,10 @@ const config: AppConfig = {
     solaredge: { apiKey: "SECRET", siteId: "123" },
     switcher: {
       bridgeUrl: "http://192.168.1.10:8000/",
-      devices: [{ id: "dud", name: "Dud shemesh", type: "touch", deviceId: "a1b2c3", ip: "192.168.1.60", role: "boiler" }],
+      devices: [
+        { id: "dud", name: "Dud shemesh", type: "touch", deviceId: "a1b2c3", ip: "192.168.1.60", role: "boiler" },
+        { id: "ac", name: "Salon AC", type: "breeze", deviceId: "d4e5f6", ip: "192.168.1.70", key: "0b" },
+      ],
     },
   },
 };
@@ -115,6 +128,7 @@ test("all tools are listed", async () => {
   assert.deepEqual(names, [
     "sensibo_list_acs", "sensibo_set_ac", "shelly_get_status", "shelly_list_devices",
     "shelly_set_switch", "solaredge_overview", "solaredge_power_now",
+    "switcher_ac_get_status", "switcher_ac_set",
     "switcher_create_schedule", "switcher_delete_schedule", "switcher_get_status",
     "switcher_list_devices", "switcher_list_schedules", "switcher_set_power",
   ]);
@@ -331,4 +345,36 @@ test("switcher one-time cleanup never deletes a reused id: schedule deleted in t
   // And the stale note is gone, so it can never match later.
   const listed = JSON.parse((await call("switcher_list_schedules", {})).text) as { schedule_id: string; one_time: boolean }[];
   assert.equal(listed.find((x) => x.schedule_id === id)!.one_time, false);
+});
+
+test("switcher AC (Breeze): status, safe turn-on when the stored target is 0, limits, full change", async () => {
+  const { call, calls } = await connect(config);
+
+  const st = JSON.parse((await call("switcher_ac_get_status", {})).text);
+  assert.deepEqual(
+    { on: st.on, mode: st.mode, room: st.room_temperature_c, target: st.target_temperature_c, remote: st.remote },
+    { on: false, mode: "cool", room: 21.6, target: 0, remote: "ELEC7014" },
+  );
+
+  // "Turn on the AC": stored target 0 would become the remote's minimum; Gesher sends 24 instead.
+  const on = JSON.parse((await call("switcher_ac_set", { on: true, confirm: true })).text);
+  assert.deepEqual(on.sent, { remote_id: "ELEC7014", device_state: "on", target_temp: 24 });
+  assert.ok(calls.some((c) => c.startsWith("PATCH http://192.168.1.10:8000/switcher/control_breeze_device?type=breeze&id=d4e5f6")));
+  assert.equal(on.on, true);
+
+  const before = calls.length;
+  const cold = await call("switcher_ac_set", { target_temperature_c: 10, confirm: true });
+  assert.match(cold.text, /Safety limit/);
+  assert.equal(calls.slice(before).some((c) => c.includes("control_breeze_device")), false);
+
+  const heat = JSON.parse((await call("switcher_ac_set", { mode: "heat", target_temperature_c: 22, fan_level: "high", swing: true, confirm: true })).text);
+  assert.deepEqual(heat.sent, { remote_id: "ELEC7014", thermostat_mode: "heat", target_temp: 22, fan_level: "high", thermostat_swing: "on" });
+});
+
+test("switcher: with an AC configured, boiler tools still pick the only water heater without a name", async () => {
+  const { call } = await connect(config);
+  const st = JSON.parse((await call("switcher_get_status", {})).text);
+  assert.equal(st.device, "dud");
+  const list = JSON.parse((await call("switcher_list_devices", {})).text);
+  assert.deepEqual(list.map((d: { id: string; kind: string }) => [d.id, d.kind]), [["dud", "switch"], ["ac", "ac"]]);
 });

@@ -58,6 +58,24 @@ Schedules live **on the Switcher itself**: they run even if this server, the bri
 - **Default duration:** 45 minutes when none is given, for schedules and for "turn on the water heater". Change it per device with `"defaultMinutes": 30`. Devices with another role (plugs) get no timer on "turn on now" unless they have `defaultMinutes`.
 - Gesher reads the device's list back after every create or delete, and reports an error if the device did not take the change.
 
+## Air conditioners (Switcher Breeze)
+
+The Breeze controls a split AC by infrared, using a remote profile for your AC model (`remote_id`, e.g. `ELEC7014` for an Electra). Discovery shows it:
+
+```json
+{ "id": "ac", "name": "מזגן סלון", "type": "breeze", "deviceId": "<id>", "ip": "<ip>", "key": "<key>", "remoteId": "ELEC7014" }
+```
+
+| Tool | Risk | What it does |
+|---|---|---|
+| `switcher_ac_get_status` | read | On/off, mode, room temperature, target temperature, fan, swing |
+| `switcher_ac_set` | write | Any of: on/off, mode (`auto`, `dry`, `fan`, `cool`, `heat`), target °C, fan (`low`, `medium`, `high`, `auto`), swing |
+
+- Only the fields you give change; the rest are kept.
+- **Safe turn-on:** the Breeze may report a target of 0. The library would turn that into the remote's minimum (often 16 °C), so Gesher uses `defaultTempC` (default 24 °C) when the stored target is outside the allowed range.
+- Target temperatures outside `acMinTempC`–`acMaxTempC` (default 16–30) are refused.
+- The Breeze only knows what *it* sent by infrared: a change made with the AC's own remote is not seen.
+
 ---
 
 <div dir="rtl">
@@ -73,6 +91,7 @@ Schedules live **on the Switcher itself**: they run even if this server, the bri
 3. מוסיפים את המכשיר לקובץ ההגדרות. `role: "boiler"` מפעיל את מגבלת הבטיחות: כל הדלקה שולחת גם טיימר כיבוי אוטומטי של Switcher עצמו.
 
 4. **תזמונים** נשמרים ב־Switcher עצמו ופועלים גם כשהמחשב כבוי. כברירת מחדל תזמון פועל **פעם אחת**, וחוזר רק כשמבקשים ("כל יום חמישי", "כל יום"). הספרייה לא שולחת תאריך, ולכן תזמון חד־פעמי ליום אחר נשמר במכשיר כתזמון שבועי, ו־Gesher **מוחק אותו אוטומטית אחרי שפעל**: מיד אם Gesher פועל באותה שעה, ואחרת בהפעלה או בשימוש הבא. אם Gesher לא פועל שבוע שלם, התזמון עלול לפעול פעם נוספת. (Gesher מנוהל בענן פועל כל הזמן, וזה סוגר את הפער.)
+6. **מזגן (Switcher Breeze):** שולט במזגן מפוצל דרך אינפרא־אדום, לפי פרופיל השלט של הדגם (`remoteId`, למשל `ELEC7014` לאלקטרה). כשמדליקים בלי טמפרטורה, Gesher לא נותן למזגן לרדת לטמפרטורת המינימום של השלט: אם היעד השמור לא תקין, נשלחות 24 מעלות (`defaultTempC`). טמפרטורות מחוץ לטווח המותר (16–30) נדחות. ה־Breeze לא רואה שינויים שנעשו בשלט של המזגן עצמו.
 5. **משך ברירת מחדל:** 45 דקות כשלא מציינים משך, גם בתזמון וגם ב"תדליק את הדוד". אפשר לשנות לכל מכשיר עם `"defaultMinutes": 30`.
 
 </div>

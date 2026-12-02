@@ -16,6 +16,7 @@ error.unknown_device_lookup	Unknown device "{device}". Use {tool} to see the ava
 error.duration_too_long	A schedule can last at most {max} minutes.
 error.schedule_not_confirmed	The Switcher did not confirm the schedule {start}–{stop}: it is not in the device's schedule list. Check the Switcher app before trying again, to avoid duplicates.
 error.schedule_not_deleted	The Switcher did not confirm deleting schedule {id}: it is still in the device's list.
+error.ac_no_remote	No remote profile for "{device}". Add "remoteId" (e.g. ELEC7014) to its config.
 error.generic	Error: {message}
 
 # Tool titles (shown to people in the AI app)
@@ -32,3 +33,5 @@ tool.switcher_set_power.title	Switch a Switcher device on or off
 tool.switcher_list_schedules.title	List Switcher schedules
 tool.switcher_create_schedule.title	Create a Switcher schedule
 tool.switcher_delete_schedule.title	Delete a Switcher schedule
+tool.switcher_ac_get_status.title	Air conditioner status (Switcher Breeze)
+tool.switcher_ac_set.title	Change the air conditioner (Switcher Breeze)

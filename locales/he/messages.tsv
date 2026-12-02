@@ -17,6 +17,7 @@ error.unknown_device_lookup	המכשיר "{device}" לא מוכר. אפשר לר
 error.duration_too_long	תזמון יכול להימשך עד {max} דקות.
 error.schedule_not_confirmed	ה־Switcher לא אישר את התזמון {start}–{stop}: הוא לא מופיע ברשימת התזמונים של המכשיר. כדאי לבדוק באפליקציית Switcher לפני שמנסים שוב, כדי למנוע כפילויות.
 error.schedule_not_deleted	ה־Switcher לא אישר את מחיקת התזמון {id}: הוא עדיין מופיע ברשימה של המכשיר.
+error.ac_no_remote	אין פרופיל שלט ל־"{device}". יש להוסיף "remoteId" (למשל ELEC7014) להגדרות שלו.
 error.generic	שגיאה: {message}
 
 # Tool titles (shown to people in the AI app)
@@ -33,3 +34,5 @@ tool.switcher_set_power.title	הפעלה וכיבוי של מכשיר Switcher
 tool.switcher_list_schedules.title	הצגת התזמונים של Switcher
 tool.switcher_create_schedule.title	יצירת תזמון ל־Switcher
 tool.switcher_delete_schedule.title	מחיקת תזמון של Switcher
+tool.switcher_ac_get_status.title	מצב המזגן (Switcher Breeze)
+tool.switcher_ac_set.title	שינוי הגדרות המזגן (Switcher Breeze)

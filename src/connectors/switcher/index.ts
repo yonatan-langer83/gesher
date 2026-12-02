@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 import { getJson } from "../../core/http.js";
-import { checkBoilerMinutes, findDevice, UserError, type ConnectorFactory, type ToolDef } from "../../core/types.js";
+import { checkBoilerMinutes, findDevice, SafetyError, UserError, type ConnectorFactory, type ToolDef } from "../../core/types.js";
 
 /**
  * Switcher (Israeli brand): water heater (dud shemesh) switches, plugs, Touch.
@@ -42,8 +42,12 @@ export function addMinutes(hhmm: string, minutes: number): string {
   return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 }
 
-/** Bridge device types for relay-style devices (switcher_webapi v2+). */
-const TYPES = ["mini", "plug", "touch", "v2esp", "v2qual", "v4"] as const;
+/** Bridge device types: relay-style devices, plus "breeze" (AC controller over infrared). */
+const TYPES = ["mini", "plug", "touch", "v2esp", "v2qual", "v4", "breeze"] as const;
+const AC_MODES = ["auto", "dry", "fan", "cool", "heat"] as const;
+const FAN_LEVELS = ["low", "medium", "high", "auto"] as const;
+/** Target temperature used when turning an AC on and the stored target is unusable (e.g. 0). */
+export const DEFAULT_AC_TEMP_C = 24;
 
 export interface SwitcherDevice {
   /** Your own short id, e.g. "boiler". */
@@ -60,6 +64,10 @@ export interface SwitcherDevice {
   role?: "boiler" | "plug" | "other";
   /** Minutes to stay on when no duration is given (default 45). */
   defaultMinutes?: number;
+  /** Breeze only: the infrared remote profile, e.g. "ELEC7014" (read from the device if omitted). */
+  remoteId?: string;
+  /** Breeze only: target °C when turning on without a usable target (default 24). */
+  defaultTempC?: number;
 }
 
 export interface SwitcherConfig {
@@ -80,7 +88,11 @@ interface PendingOneTime {
 }
 
 export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) => {
-  const devices = config.devices ?? [];
+  const all = config.devices ?? [];
+  /** On/off devices (water heaters, plugs). Relay tools only see these. */
+  const devices = all.filter((d) => d.type !== "breeze");
+  /** Switcher Breeze AC controllers. AC tools only see these. */
+  const acs = all.filter((d) => d.type === "breeze");
   const base = config.bridgeUrl.replace(/\/$/, "");
 
   const url = (endpoint: string, d: SwitcherDevice) => {
@@ -99,6 +111,22 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
       current_a: s.electric_current ?? null,
       time_left: s.time_left ?? null,
       auto_shutdown: s.auto_shutdown ?? null,
+    };
+  };
+
+  const lower = (v: unknown) => (typeof v === "string" ? v.toLowerCase() : v ?? null);
+  const acStatus = async (d: SwitcherDevice) => {
+    const s = (await getJson(ctx.fetch, url("get_breeze_state", d))) as Record<string, unknown>;
+    return {
+      device: d.id,
+      name: d.name,
+      on: s.state === "ON",
+      mode: lower(s.mode),
+      room_temperature_c: s.temperature ?? null,
+      target_temperature_c: s.target_temperature ?? null,
+      fan_level: lower(s.fan_level),
+      swing: s.swing === "ON",
+      remote: (s.remote_id as string | undefined) ?? null,
     };
   };
 
@@ -218,10 +246,10 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
   const tools: ToolDef[] = [
     {
       name: "switcher_list_devices",
-      description: "List the configured Switcher devices (water heater switches, plugs) with their role.",
+      description: "List the configured Switcher devices: water heater switches and plugs (role), and air conditioners (kind: ac).",
       risk: "read",
       input: {},
-      run: async () => devices.map(({ id, name, role }) => ({ id, name, role: role ?? "other" })),
+      run: async () => all.map(({ id, name, role, type }) => (type === "breeze" ? { id, name, kind: "ac" } : { id, name, kind: "switch", role: role ?? "other" })),
     },
     {
       name: "switcher_get_status",
@@ -350,6 +378,59 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
         await deleteSchedule(d, id);
         writePending(readPending().filter((p) => !(p.device === d.id && p.scheduleId === id)));
         return { device: d.id, deleted: id };
+      },
+    },
+    {
+      name: "switcher_ac_get_status",
+      description:
+        "Read a Switcher Breeze air conditioner: on/off, mode, room temperature (°C), target temperature (°C), fan level, swing. " +
+        "The on/off state is what the Breeze last sent by infrared; it cannot see a change made with the AC's own remote.",
+      risk: "read",
+      input: { device: z.string().optional().describe("AC id from switcher_list_devices. May be omitted when only one AC is configured.") },
+      run: async (a) => acStatus(findDevice(acs, a.device as string | undefined)),
+    },
+    {
+      name: "switcher_ac_set",
+      description:
+        "Control a Switcher Breeze air conditioner: turn on/off, mode, target temperature (°C), fan level, swing. " +
+        "Only the fields you pass change; the rest keep their current value. " +
+        "When turning on without a target temperature, the current target is kept, or the device default (usually 24 °C) if it is unusable.",
+      risk: "write",
+      input: {
+        device: z.string().optional().describe("AC id. May be omitted when only one AC is configured."),
+        on: z.boolean().optional(),
+        mode: z.enum(AC_MODES).optional(),
+        target_temperature_c: z.number().int().optional(),
+        fan_level: z.enum(FAN_LEVELS).optional(),
+        swing: z.boolean().optional(),
+      },
+      run: async (a) => {
+        const d = findDevice(acs, a.device as string | undefined);
+        const inRange = (t: number) => t >= ctx.limits.acMinTempC && t <= ctx.limits.acMaxTempC;
+        let target = a.target_temperature_c as number | undefined;
+        if (target !== undefined && !inRange(target)) {
+          throw new SafetyError("safety.ac_range", { temp: target, min: ctx.limits.acMinTempC, max: ctx.limits.acMaxTempC });
+        }
+        const current = await acStatus(d);
+        // The library fills missing fields from the device; a stored target of 0 would become the
+        // remote's minimum (e.g. 16 °C). Never let that happen when turning on.
+        if (target === undefined && a.on === true && !inRange(Number(current.target_temperature_c))) {
+          target = d.defaultTempC ?? DEFAULT_AC_TEMP_C;
+        }
+        const remoteId = d.remoteId ?? current.remote;
+        if (!remoteId) throw new UserError("error.ac_no_remote", { device: d.id });
+        const body: Record<string, unknown> = { remote_id: remoteId };
+        if (a.on !== undefined) body.device_state = a.on ? "on" : "off";
+        if (a.mode !== undefined) body.thermostat_mode = a.mode;
+        if (target !== undefined) body.target_temp = target;
+        if (a.fan_level !== undefined) body.fan_level = a.fan_level;
+        if (a.swing !== undefined) body.thermostat_swing = a.swing ? "on" : "off";
+        await getJson(ctx.fetch, url("control_breeze_device", d), {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        return { ...(await acStatus(d)), sent: body };
       },
     },
   ];
