@@ -17,7 +17,6 @@ error.unknown_device_lookup	המכשיר "{device}" לא מוכר. אפשר לר
 error.duration_too_long	תזמון יכול להימשך עד {max} דקות.
 error.schedule_not_confirmed	ה־Switcher לא אישר את התזמון {start}–{stop}: הוא לא מופיע ברשימת התזמונים של המכשיר. כדאי לבדוק באפליקציית Switcher לפני שמנסים שוב, כדי למנוע כפילויות.
 error.schedule_not_deleted	ה־Switcher לא אישר את מחיקת התזמון {id}: הוא עדיין מופיע ברשימה של המכשיר.
-error.schedule_time_passed	תזמון חד־פעמי פועל רק היום, והשעה {start} כבר עברה. אפשר לבחור שעה מאוחרת יותר היום, או לקבוע לפי יום בשבוע (למחר: {tomorrow}). תזמון לפי יום חוזר כל שבוע עד שמוחקים אותו.
 error.generic	שגיאה: {message}
 
 # Tool titles (shown to people in the AI app)

@@ -3,7 +3,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { loadConfig } from "./core/config.js";
 import { createServer } from "./server.js";
 
-const server = createServer(loadConfig());
+const server = createServer(loadConfig(), { background: true });
 const transport = new StdioServerTransport();
 await server.connect(transport);
 

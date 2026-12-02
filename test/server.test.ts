@@ -10,8 +10,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 /** Fake vendor APIs: records every request and answers like the real device would. */
+type FakeSchedule = { schedule_id: string; recurring: boolean; days: string[]; start_time: string; end_time: string; duration: string; display: string };
+
 function fakeFetch() {
   const calls: string[] = [];
+  /** The fake Switcher's stored schedules, plus switches to simulate a device that ignores changes. */
+  const device = {
+    schedules: [{ schedule_id: "0", recurring: true, days: ["SUNDAY", "MONDAY"], start_time: "06:00", end_time: "06:45", duration: "0:45:00", display: "x" }] as FakeSchedule[],
+    nextId: 1,
+    dropCreates: false,
+    ignoreDeletes: false,
+  };
   const impl = (async (input: string | URL, init?: RequestInit) => {
     const url = String(input);
     calls.push(`${init?.method ?? "GET"} ${url}${init?.body ? " " + String(init.body) : ""}`);
@@ -25,12 +34,28 @@ function fakeFetch() {
     if (url.includes("/acStates")) body = { status: "success" };
     if (url.includes("/switcher/get_state")) body = { state: "ON", power_consumption: 2800, electric_current: 12.1, time_left: "00:44:59", auto_shutdown: "03:00:00" };
     if (url.includes("/switcher/turn_")) body = { successful: true };
-    if (url.includes("/switcher/get_schedules"))
-      body = [{ schedule_id: "0", recurring: true, days: ["SUNDAY", "MONDAY"], start_time: "06:00", end_time: "06:45", duration: "0:45:00", display: "x" }];
-    if (url.includes("/switcher/create_schedule") || url.includes("/switcher/delete_schedule")) body = { successful: true };
+    if (url.includes("/switcher/get_schedules")) body = device.schedules;
+    if (url.includes("/switcher/create_schedule")) {
+      const req = JSON.parse(String(init?.body)) as { start: string; stop: string; days: string[] };
+      if (!device.dropCreates) {
+        device.schedules.push({
+          schedule_id: String(device.nextId++), recurring: req.days.length > 0, days: req.days.map((d) => d.toUpperCase()),
+          start_time: req.start, end_time: req.stop, duration: "", display: "",
+        });
+      }
+      body = {};
+    }
+    if (url.includes("/switcher/delete_schedule")) {
+      const id = (JSON.parse(String(init?.body)) as { schedule: string }).schedule;
+      if (!device.schedules.some((x) => x.schedule_id === id)) {
+        return new Response(JSON.stringify({ error: `schedule ${id} does not exist` }), { status: 404 });
+      }
+      if (!device.ignoreDeletes) device.schedules = device.schedules.filter((x) => x.schedule_id !== id);
+      body = {};
+    }
     return new Response(JSON.stringify(body), { status: 200 });
   }) as typeof fetch;
-  return { impl, calls };
+  return { impl, calls, device };
 }
 
 const config: AppConfig = {
@@ -46,12 +71,14 @@ const config: AppConfig = {
   },
 };
 
-// Fixed clock for tests: Wednesday 2026-12-02, 19:30 local time.
-const NOW = () => new Date(2026, 11, 2, 19, 30);
+// Test clock, local time: starts Wednesday 2026-12-02 19:30; a test can move it.
+const START = new Date(2026, 11, 2, 19, 30);
 
 async function connect(cfg: AppConfig) {
   const f = fakeFetch();
-  const server = createServer(cfg, f.impl, NOW);
+  const clock = { now: new Date(START) };
+  const dataDir = mkdtempSync(join(tmpdir(), "gesher-data-"));
+  const server = createServer(cfg, { fetch: f.impl, now: () => clock.now, dataDir });
   const client = new Client({ name: "test", version: "0" });
   const [a, b] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(a), client.connect(b)]);
@@ -59,7 +86,7 @@ async function connect(cfg: AppConfig) {
     const r = (await client.callTool({ name, arguments: args })) as { content: { text: string }[]; isError?: boolean };
     return { text: r.content[0]!.text, isError: r.isError === true };
   };
-  return { client, call, calls: f.calls };
+  return { client, call, calls: f.calls, device: f.device, clock, dataDir };
 }
 
 test("policy: read allowed, write asks, critical denied and never loosened to allow", () => {
@@ -136,7 +163,7 @@ test("denied tools are hidden; API keys never appear in errors", async () => {
   assert.equal(names.includes("shelly_set_switch"), false);
 
   const failing = (async () => new Response("bad key", { status: 403 })) as typeof fetch;
-  const server = createServer(config, failing);
+  const server = createServer(config, { fetch: failing, dataDir: mkdtempSync(join(tmpdir(), "gesher-data-")) });
   const c = new Client({ name: "t", version: "0" });
   const [a, b] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(a), c.connect(b)]);
@@ -209,53 +236,80 @@ test("device is required when several are configured, with a translated message"
   assert.equal(calls.length, 0);
 });
 
-test("switcher schedules: list, one-time create (tomorrow 06:00), repeating, midnight wrap, delete", async () => {
-  const { call, calls } = await connect(config);
+test("switcher schedules: list, ask first, repeating only when days are given, midnight wrap, delete", async () => {
+  const { call, calls, device } = await connect(config);
   const list = JSON.parse((await call("switcher_list_schedules", {})).text);
-  assert.deepEqual(list[0], { schedule_id: "0", start_time: "06:00", end_time: "06:45", duration: "0:45:00", days: ["SUNDAY", "MONDAY"], recurring: true });
+  assert.equal(list[0].schedule_id, "0");
+  assert.deepEqual(list[0].days, ["SUNDAY", "MONDAY"]);
 
   const ask = await call("switcher_create_schedule", { start: "06:00", duration_minutes: 45, days: ["Thursday"] });
   assert.match(ask.text, /Confirmation needed/);
   assert.equal(calls.some((c) => c.includes("create_schedule")), false);
 
   const weekly = JSON.parse((await call("switcher_create_schedule", { start: "06:00", duration_minutes: 45, days: ["Thursday"], confirm: true })).text);
-  assert.equal(weekly.one_time, false);
-  assert.equal(weekly.schedule_id, "0"); // read back from the device list
-  assert.ok(calls.some((c) => c.startsWith("POST http://192.168.1.10:8000/switcher/create_schedule?type=touch") && c.endsWith(' {"start":"06:00","stop":"06:45","days":["Thursday"]}')));
+  assert.deepEqual(weekly.repeats, ["Thursday"]);
+  assert.equal(weekly.schedule_id, "1"); // the new id, read back from the device
 
-  // 23:30–00:30 is not in the fake device's list: Gesher must say so instead of claiming success.
-  const notSaved = await call("switcher_create_schedule", { start: "23:30", duration_minutes: 60, days: ["Friday"], confirm: true });
-  assert.ok(calls.some((c) => c.endsWith(' {"start":"23:30","stop":"00:30","days":["Friday"]}')));
+  await call("switcher_create_schedule", { start: "23:30", duration_minutes: 30, days: ["Friday"], confirm: true });
+  assert.ok(calls.some((c) => c.endsWith(' {"start":"23:30","stop":"00:00","days":["Friday"]}')));
+
+  const del = JSON.parse((await call("switcher_delete_schedule", { schedule_id: "0", confirm: true })).text);
+  assert.equal(del.deleted, "0");
+  assert.equal(device.schedules.some((x) => x.schedule_id === "0"), false);
+});
+
+test("switcher schedules: one-time by default — later today stays one-time; tomorrow is cleaned up after it ran", async () => {
+  const { call, calls, device, clock } = await connect(config);
+
+  // 21:00 is later today (clock: Wed 19:30): a true one-time schedule, default duration 45 → but boiler limit is 60, fine.
+  const today = JSON.parse((await call("switcher_create_schedule", { start: "21:00", confirm: true })).text);
+  assert.equal(today.one_time, true);
+  assert.ok(calls.some((c) => c.endsWith(' {"start":"21:00","stop":"21:45","days":[]}')));
+
+  // 06:00 has passed today: stored as Thursday (tomorrow) and remembered for deletion.
+  const tomorrow = JSON.parse((await call("switcher_create_schedule", { start: "06:00", duration_minutes: 30, confirm: true })).text);
+  assert.equal(tomorrow.one_time, true);
+  assert.match(tomorrow.runs, /tomorrow \(Thursday\) 06:00–06:30/);
+  assert.ok(calls.some((c) => c.endsWith(' {"start":"06:00","stop":"06:30","days":["Thursday"]}')));
+  const id = tomorrow.schedule_id as string;
+
+  const listed = JSON.parse((await call("switcher_list_schedules", {})).text) as { schedule_id: string; one_time: boolean }[];
+  assert.equal(listed.find((x) => x.schedule_id === id)!.one_time, true);
+  assert.equal(listed.find((x) => x.schedule_id === "0")!.one_time, false);
+
+  // Before it has run: nothing is deleted.
+  clock.now = new Date(2026, 11, 3, 6, 10);
+  await call("switcher_get_status", {});
+  assert.ok(device.schedules.some((x) => x.schedule_id === id));
+
+  // After it has run (Thu 06:31+): the next Gesher call removes it.
+  clock.now = new Date(2026, 11, 3, 6, 45);
+  await call("switcher_get_status", {});
+  assert.equal(device.schedules.some((x) => x.schedule_id === id), false);
+  assert.ok(device.schedules.some((x) => x.schedule_id === "0")); // repeating schedules are never touched
+});
+
+test("switcher schedules: device that ignores the change is reported, not claimed as success", async () => {
+  const { call, device } = await connect(config);
+  device.dropCreates = true;
+  const notSaved = await call("switcher_create_schedule", { start: "21:00", duration_minutes: 10, confirm: true });
   assert.equal(notSaved.isError, true);
-  assert.match(notSaved.text, /did not confirm the schedule 23:30–00:30/);
+  assert.match(notSaved.text, /did not confirm the schedule 21:00–21:10/);
 
-  // The fake device still lists schedule "0" after the delete: Gesher must report it.
+  device.ignoreDeletes = true;
   const notDeleted = await call("switcher_delete_schedule", { schedule_id: "0", confirm: true });
-  assert.ok(calls.some((c) => c.startsWith("DELETE http://192.168.1.10:8000/switcher/delete_schedule") && c.endsWith(' {"schedule":"0"}')));
   assert.equal(notDeleted.isError, true);
   assert.match(notDeleted.text, /did not confirm deleting schedule 0/);
 });
 
-test("switcher schedules: boiler limit applies, invalid time is rejected before any device call", async () => {
-  const { call, calls } = await connect(config);
-  const tooLong = await call("switcher_create_schedule", { start: "06:00", duration_minutes: 120, confirm: true });
-  assert.equal(tooLong.isError, true);
+test("switcher: default duration — boiler turns on for 45 minutes unless told otherwise; limit and bad time refused", async () => {
+  const { call, calls } = await connect({ ...config, limits: { boilerMaxMinutes: 90 } });
+  await call("switcher_set_power", { on: true, confirm: true });
+  assert.ok(calls.some((c) => c.startsWith("POST http://192.168.1.10:8000/switcher/turn_on") && c.endsWith(' {"minutes":45}')));
+
+  const tooLong = await call("switcher_create_schedule", { start: "21:00", duration_minutes: 120, confirm: true });
   assert.match(tooLong.text, /Safety limit/);
-  const bad = await call("switcher_create_schedule", { start: "6am", duration_minutes: 30, confirm: true });
+  const bad = await call("switcher_create_schedule", { start: "6am", confirm: true });
   assert.equal(bad.isError, true);
   assert.equal(calls.some((c) => c.includes("create_schedule")), false);
-});
-
-test("switcher schedules: one-time for a time already passed today is refused, with tomorrow's weekday", async () => {
-  const { call, calls } = await connect({ ...config, language: "he" });
-  const r = await call("switcher_create_schedule", { start: "06:00", duration_minutes: 45, confirm: true });
-  assert.equal(r.isError, true);
-  assert.equal(
-    r.text,
-    "תזמון חד־פעמי פועל רק היום, והשעה 06:00 כבר עברה. אפשר לבחור שעה מאוחרת יותר היום, או לקבוע לפי יום בשבוע (למחר: Thursday). תזמון לפי יום חוזר כל שבוע עד שמוחקים אותו.",
-  );
-  assert.equal(calls.some((c) => c.includes("create_schedule")), false);
-  // later today is allowed (and sent as a one-time schedule)
-  await call("switcher_create_schedule", { start: "21:00", duration_minutes: 5, confirm: true });
-  assert.ok(calls.some((c) => c.endsWith(' {"start":"21:00","stop":"21:05","days":[]}')));
 });

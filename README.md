@@ -141,7 +141,7 @@ When only one device of a brand is configured, `device` can be left out ("what's
 | `switcher_get_status` | read | On/off, watts, amps, time left |
 | `switcher_set_power` | write | On with Switcher's own auto-off timer, or off |
 | `switcher_list_schedules` | read | Schedules stored on the device |
-| `switcher_create_schedule` | write | Store a schedule on the device: once ("tomorrow 06:00 for 45 min") or on weekdays; runs even when Gesher is off |
+| `switcher_create_schedule` | write | Store a schedule on the device: once by default ("tomorrow 06:00"; 45 min unless told otherwise), repeating only when asked; runs even when Gesher is off |
 | `switcher_delete_schedule` | write | Remove a stored schedule |
 
 ---
@@ -173,7 +173,7 @@ Design rules: connectors only translate between a vendor API and simple tools; a
 ## Roadmap
 
 1. **v0.1** — Shelly, Sensibo, SolarEdge, safety pipeline ✅
-2. **v0.2** — Switcher, English + Hebrew ✅ · v0.2.1: first real-device test, Windows guide, device optional when only one is configured · v0.2.2: Switcher schedules · v0.2.3: schedules verified on a real device; one-time = today only; bridge time zone
+2. **v0.2** — Switcher, English + Hebrew ✅ · v0.2.1: first real-device test, Windows guide, device optional when only one is configured · v0.2.2: Switcher schedules · v0.2.3: schedules verified on a real device; bridge time zone · v0.2.4: once by default (also for tomorrow), default duration 45 min
 3. **v0.3** — CoolAutomation; solar-surplus water heater routine as a ready-made prompt; remote (Streamable HTTP) transport with authentication; Somfy, Enphase
 4. **v0.4** — Critical-category connectors (PalGate, locks, alarms) with mandatory confirmation and audit log
 5. **Hosted version** — for people who don't want to run a server: managed credentials, multi-site, WhatsApp interface

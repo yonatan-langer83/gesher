@@ -5,6 +5,8 @@ import type { PolicyRules } from "./policy.js";
 export interface AppConfig {
   /** Language for messages people read: "en" (default) or "he". */
   language?: string;
+  /** Folder for Gesher's small state files. Default: GESHER_DATA_DIR or ~/.gesher */
+  dataDir?: string;
   limits?: Partial<Limits>;
   policy?: PolicyRules;
   /** One section per connector id. A connector is enabled only if its section exists. */

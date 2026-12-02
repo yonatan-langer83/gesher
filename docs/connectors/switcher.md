@@ -53,8 +53,9 @@ Give the device a fixed IP in your router, so it doesn't change.
 
 Schedules live **on the Switcher itself**: they run even if this server, the bridge or the internet is down. A device has a limited number of schedule slots (about 8).
 
-- **One-time schedules run today only.** The Switcher library has no date field: it combines the time with today's date, and the device silently drops a time that has passed. Gesher refuses such requests with a clear message.
-- **For "tomorrow at 06:00"**, create a weekday schedule (`days: ["Thursday"]`). It repeats weekly, so delete it afterwards if it was meant once.
+- **Schedules run once by default.** Repeats only when you ask ("every Thursday", "every day").
+- **Why "once tomorrow" needs a trick:** the Switcher library has no date field; it combines the time with today's date, and the device silently drops a time that has passed. So for a one-time schedule on another day, Gesher stores a weekday schedule and **deletes it automatically after it has run**: right away if Gesher is running then, otherwise at the next Gesher start or call. If Gesher does not run for a whole week, it may run one more time. (A hosted Gesher runs all the time, which removes this gap.) The "once" list is kept in `~/.gesher/switcher-one-time.json` (`dataDir` in the config, or `GESHER_DATA_DIR`).
+- **Default duration:** 45 minutes when none is given, for schedules and for "turn on the water heater". Change it per device with `"defaultMinutes": 30`. Devices with another role (plugs) get no timer on "turn on now" unless they have `defaultMinutes`.
 - Gesher reads the device's list back after every create or delete, and reports an error if the device did not take the change.
 
 ---
@@ -71,6 +72,7 @@ Schedules live **on the Switcher itself**: they run even if this server, the bri
 
 3. מוסיפים את המכשיר לקובץ ההגדרות. `role: "boiler"` מפעיל את מגבלת הבטיחות: כל הדלקה שולחת גם טיימר כיבוי אוטומטי של Switcher עצמו.
 
-4. **תזמונים** נשמרים ב־Switcher עצמו ופועלים גם כשהמחשב כבוי. תזמון חד־פעמי פועל **רק היום**, כי הספרייה לא שולחת תאריך: שעה שכבר עברה נמחקת בשקט במכשיר, ולכן Gesher מסרב לה עם הודעה ברורה. ל"מחר ב־06:00" קובעים תזמון לפי יום בשבוע. הוא חוזר כל שבוע, ולכן כדאי למחוק אותו אחר כך אם הכוונה הייתה לפעם אחת.
+4. **תזמונים** נשמרים ב־Switcher עצמו ופועלים גם כשהמחשב כבוי. כברירת מחדל תזמון פועל **פעם אחת**, וחוזר רק כשמבקשים ("כל יום חמישי", "כל יום"). הספרייה לא שולחת תאריך, ולכן תזמון חד־פעמי ליום אחר נשמר במכשיר כתזמון שבועי, ו־Gesher **מוחק אותו אוטומטית אחרי שפעל**: מיד אם Gesher פועל באותה שעה, ואחרת בהפעלה או בשימוש הבא. אם Gesher לא פועל שבוע שלם, התזמון עלול לפעול פעם נוספת. (Gesher מנוהל בענן פועל כל הזמן, וזה סוגר את הפער.)
+5. **משך ברירת מחדל:** 45 דקות כשלא מציינים משך, גם בתזמון וגם ב"תדליק את הדוד". אפשר לשנות לכל מכשיר עם `"defaultMinutes": 30`.
 
 </div>

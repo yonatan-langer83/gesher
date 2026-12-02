@@ -46,6 +46,10 @@ export interface ConnectorContext {
   t: Translate;
   /** Current local time; injected so tests can fix the clock. */
   now: () => Date;
+  /** Folder for small state files (e.g. one-time schedules to clean up). */
+  dataDir: string;
+  /** True in the real server: connectors may start timers and background cleanup. */
+  background: boolean;
 }
 
 /** Hard physical safety limits. The AI can never go beyond these. */

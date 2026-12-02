@@ -127,7 +127,6 @@ Quit Claude Desktop from the taskbar tray (closing the window is not enough) and
 | Symptom | Cause | Fix |
 |---|---|---|
 | A schedule runs 2 hours late or early | The bridge clock is in UTC | Recreate the bridge with `-e TZ="IST-2IDT,M3.4.4/26,M10.5.0"` (step 4): `docker rm -f switcher_webapi`, then `docker run …` |
-| "A one-time schedule runs today only…" | The Switcher library has no date for one-time schedules | Use a later time today, or a weekday schedule (see [connectors/switcher.md](connectors/switcher.md)) |
 | `git pull`: *Your local changes to … package-lock.json would be overwritten* | `npm install` rewrote the lock file | `git checkout -- package-lock.json`, then `git pull` and `npm ci` (never changes the lock file) |
 | `git` / `docker` not recognized | Not installed, or old PowerShell window | Install (step 1), open a new window |
 | `failed to connect to the docker API … docker_engine` | Docker Desktop not running | Open Docker Desktop, wait for *Engine running* |

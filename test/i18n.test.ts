@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { availableLanguages, loadCatalog, placeholders, SOURCE_LANG } from "../src/core/i18n.js";
 import { buildTools } from "../src/server.js";
+import { tmpdir } from "node:os";
 
 /**
  * Translation checks, run by `npm test` and CI on every pull request.
@@ -43,7 +44,7 @@ test("every tool of every connector has a title in the catalog", () => {
       switcher: { bridgeUrl: "http://x", devices: [] },
     },
   };
-  const missing = buildTools(cfg).map((t) => `tool.${t.name}.title`).filter((k) => !source.has(k));
+  const missing = buildTools(cfg, { dataDir: tmpdir() }).map((t) => `tool.${t.name}.title`).filter((k) => !source.has(k));
   assert.deepEqual(missing, []);
 });
 

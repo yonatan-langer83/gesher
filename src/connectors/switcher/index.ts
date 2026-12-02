@@ -1,3 +1,5 @@
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { z } from "zod";
 import { getJson } from "../../core/http.js";
 import { checkBoilerMinutes, findDevice, UserError, type ConnectorFactory, type ToolDef } from "../../core/types.js";
@@ -8,29 +10,35 @@ import { checkBoilerMinutes, findDevice, UserError, type ConnectorFactory, type 
  * Switcher devices speak a local, community-documented protocol. Instead of
  * re-implementing it, this connector talks to the maintained community bridge
  * `switcher_webapi` (TomerFi, built on aioswitcher), which runs next to the
- * devices on the local network:
+ * devices on the local network. See docs/connectors/switcher.md.
  *
- *   docker run -d -p 8000:8000 --name switcher_webapi tomerfi/switcher_webapi:latest
- *
- * Bridge docs: https://switcher-webapi.figenblat.com
- * Device id / IP / login key: discover them with the aioswitcher discovery tool
- * (see docs/connectors/switcher.md).
+ * Schedules: the library builds a schedule from HH:MM + TODAY's date, so the
+ * device can only store a true one-time schedule for later today. For a
+ * one-time request on another day, Gesher stores a weekday schedule and
+ * deletes it automatically after it has run (see "one-time cleanup" below).
  */
 
-/** Weekday names as the bridge expects them. */
+/** Weekday names as the bridge expects them. Index 0 = Monday. */
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
+type Day = (typeof DAYS)[number];
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** Default "on" time when none is given, unless the device config says otherwise. */
+export const DEFAULT_MINUTES = 45;
+
+const toMinutes = (hhmm: string) => {
+  const [h, m] = hhmm.split(":").map(Number) as [number, number];
+  return h * 60 + m;
+};
 
 /** True when HH:MM is still ahead today, in local time. */
 export function isLaterToday(hhmm: string, now: Date): boolean {
-  const [h, m] = hhmm.split(":").map(Number) as [number, number];
-  return h * 60 + m > now.getHours() * 60 + now.getMinutes();
+  return toMinutes(hhmm) > now.getHours() * 60 + now.getMinutes();
 }
 
 /** "06:00" + 45 minutes -> "06:45" (wraps past midnight). */
 export function addMinutes(hhmm: string, minutes: number): string {
-  const [h, m] = hhmm.split(":").map(Number) as [number, number];
-  const total = (((h * 60 + m + minutes) % 1440) + 1440) % 1440;
+  const total = (((toMinutes(hhmm) + minutes) % 1440) + 1440) % 1440;
   return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 }
 
@@ -50,12 +58,25 @@ export interface SwitcherDevice {
   key?: string;
   /** "boiler" enables the max-runtime safety limit. */
   role?: "boiler" | "plug" | "other";
+  /** Minutes to stay on when no duration is given (default 45). */
+  defaultMinutes?: number;
 }
 
 export interface SwitcherConfig {
   /** URL of the switcher_webapi bridge, e.g. http://192.168.1.10:8000 */
   bridgeUrl: string;
   devices: SwitcherDevice[];
+}
+
+/** A weekday schedule that was meant to run once; deleted after `deleteAfter`. */
+interface PendingOneTime {
+  device: string;
+  scheduleId: string;
+  start: string;
+  stop: string;
+  day: Day;
+  /** ISO time after which the schedule has run and can be removed. */
+  deleteAfter: string;
 }
 
 export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) => {
@@ -84,129 +105,236 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
   const listSchedules = async (d: SwitcherDevice) => {
     const list = (await getJson(ctx.fetch, url("get_schedules", d))) as Record<string, unknown>[];
     return list.map((x) => ({
-      schedule_id: x.schedule_id,
-      start_time: x.start_time,
-      end_time: x.end_time,
+      schedule_id: String(x.schedule_id),
+      start_time: x.start_time as string,
+      end_time: x.end_time as string,
       duration: x.duration ?? null,
-      days: x.days ?? [],
-      recurring: x.recurring ?? false,
+      days: (x.days as string[] | undefined) ?? [],
+      recurring: Boolean(x.recurring),
     }));
   };
 
-  return {
-    id: "switcher",
-    vendor: "Switcher",
-    tools: (): ToolDef[] => [
-      {
-        name: "switcher_list_devices",
-        description: "List the configured Switcher devices (water heater switches, plugs) with their role.",
-        risk: "read",
-        input: {},
-        run: async () => devices.map(({ id, name, role }) => ({ id, name, role: role ?? "other" })),
-      },
-      {
-        name: "switcher_get_status",
-        description:
-          "Read a Switcher device: on/off, live power (W), current (A), time left until auto-off and the auto-shutdown setting.",
-        risk: "read",
-        input: { device: z.string().optional().describe("Device id from switcher_list_devices. May be omitted when only one device is configured.") },
-        run: async (a) => status(findDevice(devices, a.device as string | undefined)),
-      },
-      {
-        name: "switcher_set_power",
-        description:
-          "Turn a Switcher device on or off. For boilers, the device switches itself off after `minutes` " +
-          "(Switcher's own timer); if omitted, the configured maximum is used.",
-        risk: "write",
-        input: {
-          device: z.string().optional().describe("Device id. May be omitted when only one device is configured."),
-          on: z.boolean(),
-          minutes: z.number().int().positive().optional().describe("Auto-off after N minutes"),
-        },
-        run: async (a) => {
-          const d = findDevice(devices, a.device as string | undefined);
-          const on = a.on as boolean;
-          let minutes = a.minutes as number | undefined;
-          if (on && d.role === "boiler") minutes = checkBoilerMinutes(ctx.limits, minutes);
-          await getJson(ctx.fetch, url(on ? "turn_on" : "turn_off", d), {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            ...(on && minutes ? { body: JSON.stringify({ minutes }) } : {}),
-          });
-          return { ...(await status(d)), auto_off_minutes: on ? minutes ?? null : null };
-        },
-      },
-      {
-        name: "switcher_list_schedules",
-        description:
-          "List the schedules stored on a Switcher device (they run on the device itself, even when this server is off): " +
-          "id, start and end time (device local time), days (empty = one time), recurring.",
-        risk: "read",
-        input: { device: z.string().optional().describe("Device id. May be omitted when only one device is configured.") },
-        run: async (a) => listSchedules(findDevice(devices, a.device as string | undefined)),
-      },
-      {
-        name: "switcher_create_schedule",
-        description:
-          "Store a schedule on the Switcher device: switch on at `start` (HH:MM, local time) for `duration_minutes`. " +
-          "Without `days` it runs once, TODAY only, so `start` must be later than now. " +
-          "For another day (e.g. 'tomorrow at 06:00'), pass that weekday in `days`: it then repeats weekly, " +
-          "so tell the user and offer to delete it afterwards with switcher_delete_schedule. " +
-          "A device has a limited number of schedule slots (about 8).",
-        risk: "write",
-        input: {
-          device: z.string().optional().describe("Device id. May be omitted when only one device is configured."),
-          start: z.string().regex(HHMM).describe("Start time, 24h HH:MM, e.g. 06:00"),
-          duration_minutes: z.number().int().positive().describe("How long to stay on"),
-          days: z.array(z.enum(DAYS)).optional().describe("Repeat on these weekdays; omit for one time today"),
-        },
-        run: async (a) => {
-          const d = findDevice(devices, a.device as string | undefined);
-          let minutes = a.duration_minutes as number;
-          if (d.role === "boiler") minutes = checkBoilerMinutes(ctx.limits, minutes);
-          if (minutes >= 1440) throw new UserError("error.duration_too_long", { max: 1439 });
-          const start = a.start as string;
-          const stop = addMinutes(start, minutes);
-          const days = (a.days as string[] | undefined) ?? [];
-          // The Switcher library turns HH:MM into a timestamp for TODAY's date: a one-time schedule
-          // for a time that has passed is silently dropped by the device. Refuse it clearly instead.
-          const now = ctx.now();
-          if (days.length === 0 && !isLaterToday(start, now)) {
-            // getDay(): 0 = Sunday … 6 = Saturday; DAYS starts on Monday, so DAYS[getDay()] is tomorrow.
-            throw new UserError("error.schedule_time_passed", { start, tomorrow: DAYS[now.getDay()]! });
-          }
-          await getJson(ctx.fetch, url("create_schedule", d), {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ start, stop, days }),
-          });
-          // The bridge answers {} whether or not the device stored it: read the list back to be sure.
-          const saved = (await listSchedules(d)).find((x) => x.start_time === start && x.end_time === stop);
-          if (!saved) throw new UserError("error.schedule_not_confirmed", { start, stop });
-          return { device: d.id, ...saved, duration_minutes: minutes, one_time: days.length === 0 };
-        },
-      },
-      {
-        name: "switcher_delete_schedule",
-        description: "Delete a schedule from the Switcher device, by its id from switcher_list_schedules.",
-        risk: "write",
-        input: {
-          device: z.string().optional().describe("Device id. May be omitted when only one device is configured."),
-          schedule_id: z.string().describe("Schedule id from switcher_list_schedules"),
-        },
-        run: async (a) => {
-          const d = findDevice(devices, a.device as string | undefined);
-          await getJson(ctx.fetch, url("delete_schedule", d), {
-            method: "DELETE",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ schedule: a.schedule_id }),
-          });
-          if ((await listSchedules(d)).some((x) => x.schedule_id === a.schedule_id)) {
-            throw new UserError("error.schedule_not_deleted", { id: String(a.schedule_id) });
-          }
-          return { device: d.id, deleted: a.schedule_id };
-        },
-      },
-    ],
+  const deleteSchedule = async (d: SwitcherDevice, scheduleId: string) => {
+    await getJson(ctx.fetch, url("delete_schedule", d), {
+      method: "DELETE",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ schedule: scheduleId }),
+    });
+    if ((await listSchedules(d)).some((x) => x.schedule_id === scheduleId)) {
+      throw new UserError("error.schedule_not_deleted", { id: scheduleId });
+    }
   };
+
+  /**
+   * Duration in minutes: asked > device default > 45. For "turn on now" on a non-boiler
+   * without any default, no timer is sent (plugs may stay on).
+   */
+  function minutesFor(d: SwitcherDevice, asked: number | undefined): number;
+  function minutesFor(d: SwitcherDevice, asked: number | undefined, optional: true): number | undefined;
+  function minutesFor(d: SwitcherDevice, asked: number | undefined, optional = false): number | undefined {
+    const fallback = optional && d.role !== "boiler" ? undefined : DEFAULT_MINUTES;
+    let m = asked ?? d.defaultMinutes ?? fallback;
+    if (m === undefined) return undefined;
+    if (d.role === "boiler") m = checkBoilerMinutes(ctx.limits, m);
+    if (m >= 1440) throw new UserError("error.duration_too_long", { max: 1439 });
+    return m;
+  }
+
+  // ---- one-time cleanup: a small JSON file in the data directory ----------
+  const pendingFile = join(ctx.dataDir, "switcher-one-time.json");
+  const readPending = (): PendingOneTime[] => {
+    try {
+      return JSON.parse(readFileSync(pendingFile, "utf8")) as PendingOneTime[];
+    } catch {
+      return [];
+    }
+  };
+  const writePending = (list: PendingOneTime[]) => {
+    mkdirSync(ctx.dataDir, { recursive: true });
+    writeFileSync(pendingFile, JSON.stringify(list, null, 2));
+  };
+
+  /** Delete one-time schedules that have already run. Failures stay pending for the next try. */
+  const cleanup = async () => {
+    const pending = readPending();
+    if (pending.length === 0) return;
+    const keep: PendingOneTime[] = [];
+    for (const p of pending) {
+      const d = devices.find((x) => x.id === p.device);
+      if (!d) continue; // device removed from config: forget it
+      if (new Date(p.deleteAfter) > ctx.now()) {
+        keep.push(p);
+        continue;
+      }
+      try {
+        const list = await listSchedules(d);
+        if (list.some((x) => x.schedule_id === p.scheduleId)) await deleteSchedule(d, p.scheduleId);
+      } catch {
+        keep.push(p);
+      }
+    }
+    writePending(keep);
+  };
+
+  /** While this process runs, also clean up right after a one-time schedule ends. */
+  const timers: ReturnType<typeof setTimeout>[] = [];
+  const armTimer = (p: PendingOneTime) => {
+    const ms = new Date(p.deleteAfter).getTime() - ctx.now().getTime() + 30_000;
+    if (ms > 0 && ms < 2 ** 31) {
+      const t = setTimeout(() => void cleanup().catch(() => {}), ms);
+      t.unref?.();
+      timers.push(t);
+    }
+  };
+  if (ctx.background) {
+    void cleanup().catch(() => {});
+    readPending().forEach(armTimer);
+  }
+
+  /** Every Switcher tool first removes finished one-time schedules. */
+  const withCleanup = (tool: ToolDef): ToolDef => ({
+    ...tool,
+    run: async (a) => {
+      await cleanup().catch(() => {});
+      return tool.run(a);
+    },
+  });
+
+  const tools: ToolDef[] = [
+    {
+      name: "switcher_list_devices",
+      description: "List the configured Switcher devices (water heater switches, plugs) with their role.",
+      risk: "read",
+      input: {},
+      run: async () => devices.map(({ id, name, role }) => ({ id, name, role: role ?? "other" })),
+    },
+    {
+      name: "switcher_get_status",
+      description:
+        "Read a Switcher device: on/off, live power (W), current (A), time left until auto-off and the auto-shutdown setting.",
+      risk: "read",
+      input: {
+        device: z.string().optional().describe("Device id from switcher_list_devices. May be omitted when only one device is configured."),
+      },
+      run: async (a) => status(findDevice(devices, a.device as string | undefined)),
+    },
+    {
+      name: "switcher_set_power",
+      description:
+        "Turn a Switcher device on now, or off. When turning on, the device switches itself off after `minutes` " +
+        "(Switcher's own timer); if omitted, the device's default duration is used (45 minutes for water heaters).",
+      risk: "write",
+      input: {
+        device: z.string().optional().describe("Device id. May be omitted when only one device is configured."),
+        on: z.boolean(),
+        minutes: z.number().int().positive().optional().describe("Auto-off after N minutes (default: device default)"),
+      },
+      run: async (a) => {
+        const d = findDevice(devices, a.device as string | undefined);
+        const on = a.on as boolean;
+        const minutes = on ? minutesFor(d, a.minutes as number | undefined, true) : undefined;
+        await getJson(ctx.fetch, url(on ? "turn_on" : "turn_off", d), {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          ...(on && minutes ? { body: JSON.stringify({ minutes }) } : {}),
+        });
+        return { ...(await status(d)), auto_off_minutes: minutes ?? null };
+      },
+    },
+    {
+      name: "switcher_list_schedules",
+      description:
+        "List the schedules stored on a Switcher device (they run on the device itself, even when this server is off): " +
+        "id, start and end time (local time), days, recurring, and whether Gesher will delete it after it runs once.",
+      risk: "read",
+      input: { device: z.string().optional().describe("Device id. May be omitted when only one device is configured.") },
+      run: async (a) => {
+        const d = findDevice(devices, a.device as string | undefined);
+        const once = new Set(readPending().filter((p) => p.device === d.id).map((p) => p.scheduleId));
+        return (await listSchedules(d)).map((x) => ({ ...x, one_time: once.has(x.schedule_id) || !x.recurring }));
+      },
+    },
+    {
+      name: "switcher_create_schedule",
+      description:
+        "Schedule a Switcher device to switch on at `start` (HH:MM, local time) for `duration_minutes` (default: the device default, " +
+        "usually 45). By DEFAULT it runs ONCE: later today if `start` is still ahead, otherwise tomorrow. " +
+        "Pass `days` ONLY when the user asks for a repeat (e.g. 'every Thursday', 'every day'). " +
+        "Technical note to tell the user for a one-time schedule on another day: the device stores it as a weekly schedule and " +
+        "Gesher deletes it automatically after it has run (if Claude/Gesher is not running for a week, it may run once more). " +
+        "A device has a limited number of schedule slots (about 8).",
+      risk: "write",
+      input: {
+        device: z.string().optional().describe("Device id. May be omitted when only one device is configured."),
+        start: z.string().regex(HHMM).describe("Start time, 24h HH:MM, e.g. 06:00"),
+        duration_minutes: z.number().int().positive().optional().describe("How long to stay on (default: device default)"),
+        days: z.array(z.enum(DAYS)).optional().describe("Only for repeating schedules: the weekdays to repeat on"),
+      },
+      run: async (a) => {
+        const d = findDevice(devices, a.device as string | undefined);
+        const minutes = minutesFor(d, a.duration_minutes as number | undefined);
+        const start = a.start as string;
+        const stop = addMinutes(start, minutes);
+        const repeatDays = (a.days as Day[] | undefined) ?? [];
+        const now = ctx.now();
+        const today = repeatDays.length === 0 && isLaterToday(start, now);
+        // getDay(): 0 = Sunday … 6 = Saturday; DAYS starts on Monday, so DAYS[getDay()] is tomorrow.
+        const tomorrow = DAYS[now.getDay()]!;
+        const sendDays: Day[] = repeatDays.length > 0 ? repeatDays : today ? [] : [tomorrow];
+
+        const before = new Set((await listSchedules(d)).map((x) => x.schedule_id));
+        await getJson(ctx.fetch, url("create_schedule", d), {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ start, stop, days: sendDays }),
+        });
+        // The bridge answers {} whether or not the device stored it: read the list back to be sure.
+        const after = await listSchedules(d);
+        const saved =
+          after.find((x) => !before.has(x.schedule_id) && x.start_time === start && x.end_time === stop) ??
+          after.find((x) => x.start_time === start && x.end_time === stop);
+        if (!saved) throw new UserError("error.schedule_not_confirmed", { start, stop });
+
+        if (repeatDays.length > 0) {
+          return { device: d.id, ...saved, duration_minutes: minutes, repeats: repeatDays };
+        }
+        if (today) {
+          return { device: d.id, ...saved, duration_minutes: minutes, runs: `today ${start}–${stop}`, one_time: true };
+        }
+        // One-time on another day: remember it and delete it after it has run.
+        const run = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+        const deleteAfter = new Date(run.getTime() + (toMinutes(start) + minutes) * 60_000);
+        const p: PendingOneTime = { device: d.id, scheduleId: saved.schedule_id, start, stop, day: tomorrow, deleteAfter: deleteAfter.toISOString() };
+        writePending([...readPending(), p]);
+        armTimer(p);
+        return {
+          device: d.id,
+          ...saved,
+          duration_minutes: minutes,
+          runs: `tomorrow (${tomorrow}) ${start}–${stop}`,
+          one_time: true,
+          auto_delete_after: deleteAfter.toISOString(),
+          note: "Stored on the device as a weekly schedule; Gesher deletes it automatically after it has run.",
+        };
+      },
+    },
+    {
+      name: "switcher_delete_schedule",
+      description: "Delete a schedule from the Switcher device, by its id from switcher_list_schedules.",
+      risk: "write",
+      input: {
+        device: z.string().optional().describe("Device id. May be omitted when only one device is configured."),
+        schedule_id: z.string().describe("Schedule id from switcher_list_schedules"),
+      },
+      run: async (a) => {
+        const d = findDevice(devices, a.device as string | undefined);
+        const id = String(a.schedule_id);
+        await deleteSchedule(d, id);
+        writePending(readPending().filter((p) => !(p.device === d.id && p.scheduleId === id)));
+        return { device: d.id, deleted: id };
+      },
+    },
+  ];
+
+  return { id: "switcher", vendor: "Switcher", tools: () => tools.map(withCleanup) };
 };
