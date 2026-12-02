@@ -68,7 +68,7 @@ You should see `state`, `power_consumption` and `time_left`.
 cd $HOME
 git clone https://github.com/yonatan-langer83/gesher
 cd gesher
-npm install
+npm ci
 npm run build
 ```
 
@@ -126,6 +126,7 @@ Quit Claude Desktop from the taskbar tray (closing the window is not enough) and
 
 | Symptom | Cause | Fix |
 |---|---|---|
+| `git pull`: *Your local changes to … package-lock.json would be overwritten* | `npm install` rewrote the lock file | `git checkout -- package-lock.json`, then `git pull` and `npm ci` (never changes the lock file) |
 | `git` / `docker` not recognized | Not installed, or old PowerShell window | Install (step 1), open a new window |
 | `failed to connect to the docker API … docker_engine` | Docker Desktop not running | Open Docker Desktop, wait for *Engine running* |
 | `switcher-discover-devices` prints nothing | Switcher on a guest network, network marked Public, or firewall | Step 2 |

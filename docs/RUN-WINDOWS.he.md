@@ -85,7 +85,7 @@ Invoke-RestMethod "http://localhost:8000/switcher/get_state?type=touch&id=<devic
 cd $HOME
 git clone https://github.com/yonatan-langer83/gesher
 cd gesher
-npm install
+npm ci
 npm run build
 ```
 
@@ -138,6 +138,7 @@ Connect ← **Tools** ← `switcher_get_status` ← **Execute Tool**. לכיבו
 
 | מה רואים | הסיבה | הפתרון |
 |---|---|---|
+| `git pull`: *Your local changes to … package-lock.json would be overwritten* | `npm install` שינה את קובץ הנעילה | `git checkout -- package-lock.json`, אחר כך `git pull` ו־`npm ci` (לא משנה את קובץ הנעילה) |
 | `git` או `docker` לא מזוהים | לא מותקנים, או חלון PowerShell ישן | התקנה (שלב 1) ופתיחת חלון חדש |
 | `failed to connect to the docker API … docker_engine` | Docker Desktop לא פועל | פותחים את Docker Desktop ומחכים ל־*Engine running* |
 | `switcher-discover-devices` לא מדפיס כלום | ה־Switcher ברשת אורחים, הרשת מסומנת Public, או חומת האש | שלב 2 |

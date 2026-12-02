@@ -77,7 +77,7 @@ Requires Node.js 20+.
 ```bash
 git clone https://github.com/<owner>/gesher.git
 cd gesher
-npm install
+npm ci
 npm run build
 cp config.example.json config.json   # edit devices, IPs, limits
 ```
