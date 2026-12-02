@@ -23,6 +23,8 @@ It prints each device's id (6 characters), IP and model. Model → `type`: `mini
 
 Give the device a fixed IP in your router, so it doesn't change.
 
+**On Windows**, the full walkthrough (Docker, firewall, guest Wi-Fi) is in [RUN-WINDOWS.md](../RUN-WINDOWS.md).
+
 ## 3. Configure
 
 ```json
@@ -54,6 +56,8 @@ Give the device a fixed IP in your router, so it doesn't change.
 
 1. מריצים את הגשר עם הפקודה `docker run` שלמעלה.
 2. מוצאים את מזהה המכשיר, כתובת ה־IP והדגם עם הפקודה `switcher-discover-devices` של `aioswitcher`. מומלץ לקבע למכשיר כתובת IP בנתב.
+**ב־Windows**, ההדרכה המלאה (Docker, חומת אש, רשת אורחים) נמצאת ב־[RUN-WINDOWS.he.md](../RUN-WINDOWS.he.md).
+
 3. מוסיפים את המכשיר לקובץ ההגדרות. `role: "boiler"` מפעיל את מגבלת הבטיחות: כל הדלקה שולחת גם טיימר כיבוי אוטומטי של Switcher עצמו.
 
 </div>

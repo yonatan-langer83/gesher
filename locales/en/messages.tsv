@@ -11,6 +11,7 @@ safety.ac_range	The target temperature {temp}°C is outside the allowed range ({
 
 # Errors
 error.unknown_device	Unknown device "{device}". Configured devices: {known}.
+error.device_required	Several devices are configured. Choose one: {known}.
 error.unknown_device_lookup	Unknown device "{device}". Use {tool} to see the available devices.
 error.generic	Error: {message}
 

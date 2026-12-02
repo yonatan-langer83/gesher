@@ -76,10 +76,18 @@ export class SafetyError extends TranslatedError {}
 /** A normal, expected error (unknown device, ...). */
 export class UserError extends TranslatedError {}
 
-/** Shared helper: find a configured device by id or throw a translated error. */
-export function findDevice<D extends { id: string }>(devices: D[], id: string): D {
+/**
+ * Shared helper: find a configured device by id or throw a translated error.
+ * With exactly one device configured, the id may be left out ("what's the boiler doing?").
+ */
+export function findDevice<D extends { id: string }>(devices: D[], id: string | undefined): D {
+  const known = devices.map((x) => x.id).join(", ");
+  if (id === undefined || id === "") {
+    if (devices.length === 1) return devices[0]!;
+    throw new UserError("error.device_required", { known });
+  }
   const d = devices.find((x) => x.id === id);
-  if (!d) throw new UserError("error.unknown_device", { device: id, known: devices.map((x) => x.id).join(", ") });
+  if (!d) throw new UserError("error.unknown_device", { device: id, known });
   return d;
 }
 

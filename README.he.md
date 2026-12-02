@@ -27,7 +27,7 @@
 | דוד, ממסרים, תאורה | **Shelly** Gen2+ (Plus, Pro, Gen3) | מקומי, HTTP RPC | ✅ v0.1 |
 | מזגן מפוצל | **Sensibo** (Sky, Air, Air Pro) | ענן, API v2 | ✅ v0.1 |
 | סולארי | **SolarEdge** | Monitoring API (קריאה בלבד) | ✅ v0.1 |
-| דוד ועומסים כבדים | **Switcher** (Touch, V2/V4, Mini, שקעים) | מקומי, דרך הגשר [switcher_webapi](docs/connectors/switcher.md) | ✅ v0.2 |
+| דוד ועומסים כבדים | **Switcher** (Touch, V2/V4, Mini, שקעים) | מקומי, דרך הגשר [switcher_webapi](docs/connectors/switcher.md) | ✅ v0.2 · נבדק על Switcher Touch אמיתי |
 | מיזוג מרכזי (תדיראן, אלקטרה, Daikin…) | **CoolAutomation** | ענן REST או TCP מקומי | 🔜 בתכנון |
 | תריסים | **Somfy** TaHoma | Overkiz או API מקומי | 🔜 בתכנון |
 | סולארי | Enphase, Sungrow, Huawei | API בענן או Modbus-TCP | 🔜 בתכנון |
@@ -58,6 +58,8 @@
 ---
 
 ## התחלה מהירה
+
+**עובדים עם Windows?** יש מדריך שלב אחר שלב: [docs/RUN-WINDOWS.he.md](docs/RUN-WINDOWS.he.md) (Docker, מציאת המכשיר, חומת אש, Claude Desktop ופתרון תקלות).
 
 נדרש Node.js 20 ומעלה.
 
@@ -95,6 +97,8 @@ Shelly ו־Switcher נשלטים ברשת המקומית, ולכן השרת צר
 
 ## כלים (v0.2)
 
+כשמוגדר רק מכשיר אחד של יצרן, אפשר לוותר על `device` ("מה מצב הדוד?").
+
 | כלי | סיכון | מה הוא עושה |
 |---|---|---|
 | `shelly_list_devices` | read | הממסרים המוגדרים והתפקיד שלהם |
@@ -113,7 +117,7 @@ Shelly ו־Switcher נשלטים ברשת המקומית, ולכן השרת צר
 ## מפת דרכים
 
 1. **v0.1:** Shelly, Sensibo, SolarEdge ומסלול הבטיחות ✅
-2. **v0.2:** Switcher, אנגלית ועברית ✅
+2. **v0.2:** Switcher, אנגלית ועברית ✅ · v0.2.1: בדיקה ראשונה על מכשיר אמיתי, מדריך ל־Windows, ואפשר לוותר על שם המכשיר כשמוגדר רק מכשיר אחד
 3. **v0.3:** CoolAutomation, תרחיש מוכן לחימום הדוד מעודף סולארי, חיבור מרחוק (Streamable HTTP) עם הזדהות, Somfy, Enphase
 4. **v0.4:** מחברים בדרגת critical (PalGate, מנעולים, אזעקות) עם אישור חובה ויומן פעולות
 5. **גרסה מנוהלת:** למי שלא רוצה להריץ שרת. ניהול מפתחות, כמה אתרים, ממשק WhatsApp

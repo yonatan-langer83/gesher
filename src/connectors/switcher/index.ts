@@ -80,8 +80,8 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
         description:
           "Read a Switcher device: on/off, live power (W), current (A), time left until auto-off and the auto-shutdown setting.",
         risk: "read",
-        input: { device: z.string().describe("Device id from switcher_list_devices") },
-        run: async (a) => status(findDevice(devices, a.device as string)),
+        input: { device: z.string().optional().describe("Device id from switcher_list_devices. May be omitted when only one device is configured.") },
+        run: async (a) => status(findDevice(devices, a.device as string | undefined)),
       },
       {
         name: "switcher_set_power",
@@ -90,12 +90,12 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
           "(Switcher's own timer); if omitted, the configured maximum is used.",
         risk: "write",
         input: {
-          device: z.string(),
+          device: z.string().optional().describe("Device id. May be omitted when only one device is configured."),
           on: z.boolean(),
           minutes: z.number().int().positive().optional().describe("Auto-off after N minutes"),
         },
         run: async (a) => {
-          const d = findDevice(devices, a.device as string);
+          const d = findDevice(devices, a.device as string | undefined);
           const on = a.on as boolean;
           let minutes = a.minutes as number | undefined;
           if (on && d.role === "boiler") minutes = checkBoilerMinutes(ctx.limits, minutes);

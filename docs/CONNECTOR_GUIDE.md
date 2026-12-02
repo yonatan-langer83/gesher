@@ -36,7 +36,7 @@ export const createAcme: ConnectorFactory<AcmeConfig> = (config, ctx) => ({
       risk: "read",                     // read | write | critical
       input: { device: z.string() },
       run: async (a) => {
-        const d = findDevice(config.devices, a.device as string);   // translated error if unknown
+        const d = findDevice(config.devices, a.device as string | undefined);   // optional if only one device; translated errors
         return getJson(ctx.fetch, `https://api.acme.example/devices/${d.id}?api_key=${config.apiKey}`);
       },
     },

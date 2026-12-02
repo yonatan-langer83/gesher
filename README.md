@@ -25,7 +25,7 @@ Every vendor has its own app. None of them talk to each other, and none of them 
 | Boiler / relays / lights | **Shelly** Gen2+ (Plus, Pro, Gen3) | Local HTTP RPC | ✅ v0.1 |
 | Split AC | **Sensibo** (Sky, Air, Air Pro) | Cloud API v2 | ✅ v0.1 |
 | Solar | **SolarEdge** | Monitoring API (read only) | ✅ v0.1 |
-| Boiler / heavy loads | **Switcher** (Touch, V2/V4, Mini, plugs) | Local, via the [switcher_webapi](docs/connectors/switcher.md) bridge | ✅ v0.2 |
+| Boiler / heavy loads | **Switcher** (Touch, V2/V4, Mini, plugs) | Local, via the [switcher_webapi](docs/connectors/switcher.md) bridge | ✅ v0.2 · tested on a real Switcher Touch |
 | Central / VRF AC (Tadiran, Electra, Daikin…) | **CoolAutomation** | Cloud REST / local TCP | 🔜 planned |
 | Shutters | **Somfy** TaHoma | Overkiz / local developer API | 🔜 planned |
 | Solar | Enphase, Sungrow, Huawei | Cloud APIs / Modbus-TCP | 🔜 planned |
@@ -69,6 +69,8 @@ Bilingual from day one: **English and Hebrew**. Tool titles, confirmations, safe
 ---
 
 ## Quick start
+
+**On Windows?** Follow the step-by-step guide: [docs/RUN-WINDOWS.md](docs/RUN-WINDOWS.md) (Docker, finding the device, firewall, Claude Desktop, troubleshooting).
 
 Requires Node.js 20+.
 
@@ -124,6 +126,8 @@ Switcher setup (bridge, finding device ids): [docs/connectors/switcher.md](docs/
 
 ## Tools (v0.2)
 
+When only one device of a brand is configured, `device` can be left out ("what's the boiler doing?").
+
 | Tool | Risk | What it does |
 |---|---|---|
 | `shelly_list_devices` | read | Configured relays and their role |
@@ -166,7 +170,7 @@ Design rules: connectors only translate between a vendor API and simple tools; a
 ## Roadmap
 
 1. **v0.1** — Shelly, Sensibo, SolarEdge, safety pipeline ✅
-2. **v0.2** — Switcher, English + Hebrew ✅
+2. **v0.2** — Switcher, English + Hebrew ✅ · v0.2.1: first real-device test, Windows guide, device optional when only one is configured
 3. **v0.3** — CoolAutomation; solar-surplus water heater routine as a ready-made prompt; remote (Streamable HTTP) transport with authentication; Somfy, Enphase
 4. **v0.4** — Critical-category connectors (PalGate, locks, alarms) with mandatory confirmation and audit log
 5. **Hosted version** — for people who don't want to run a server: managed credentials, multi-site, WhatsApp interface

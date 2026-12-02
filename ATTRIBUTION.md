@@ -4,7 +4,7 @@
 |---|---|---|---|
 | English (source) | `locales/en/messages.tsv` | Yonatan Langer, AI-assisted | n/a |
 | Hebrew | `locales/he/messages.tsv` | Yonatan Langer, AI-assisted | **Pending.** Reviewers welcome: open a pull request or comment on the review issue. |
-| Hebrew docs | `README.he.md`, `CONTRIBUTING.he.md`, `docs/CONNECTOR_GUIDE.he.md`, `docs/STYLE-he.md` | Yonatan Langer, AI-assisted | **Pending.** |
+| Hebrew docs | `README.he.md`, `CONTRIBUTING.he.md`, `docs/CONNECTOR_GUIDE.he.md`, `docs/STYLE-he.md`, `docs/RUN-WINDOWS.he.md` | Yonatan Langer, AI-assisted | **Pending.** |
 
 When you add or change translated text, add or update a row here and say whether a native speaker has reviewed it.
 

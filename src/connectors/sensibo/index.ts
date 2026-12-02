@@ -54,7 +54,7 @@ export const createSensibo: ConnectorFactory<SensiboConfig> = (config, ctx) => {
           "Only the fields you pass are changed; the rest keep their current value.",
         risk: "write",
         input: {
-          id: z.string().describe("AC id from sensibo_list_acs"),
+          id: z.string().optional().describe("AC id from sensibo_list_acs. May be omitted when there is only one AC."),
           on: z.boolean().optional(),
           mode: z.enum(MODES).optional(),
           target_temperature_c: z.number().int().optional(),
@@ -65,7 +65,11 @@ export const createSensibo: ConnectorFactory<SensiboConfig> = (config, ctx) => {
           if (t !== undefined && (t < ctx.limits.acMinTempC || t > ctx.limits.acMaxTempC)) {
             throw new SafetyError("safety.ac_range", { temp: t, min: ctx.limits.acMinTempC, max: ctx.limits.acMaxTempC });
           }
-          const pod = (await listPods()).find((p) => p.id === a.id);
+          const pods = await listPods();
+          if (a.id === undefined && pods.length !== 1) {
+            throw new UserError("error.device_required", { known: pods.map((p) => p.id).join(", ") });
+          }
+          const pod = a.id === undefined ? pods[0] : pods.find((p) => p.id === a.id);
           if (!pod) throw new UserError("error.unknown_device_lookup", { device: String(a.id), tool: "sensibo_list_acs" });
           const acState = {
             ...pod.acState,
@@ -74,12 +78,12 @@ export const createSensibo: ConnectorFactory<SensiboConfig> = (config, ctx) => {
             ...(t !== undefined && { targetTemperature: t, temperatureUnit: "C" }),
             ...(a.fan_level !== undefined && { fanLevel: a.fan_level }),
           };
-          const res = await getJson(ctx.fetch, url(`/pods/${encodeURIComponent(a.id as string)}/acStates`), {
+          const res = await getJson(ctx.fetch, url(`/pods/${encodeURIComponent(pod.id)}/acStates`), {
             method: "POST",
             headers: { "content-type": "application/json" },
             body: JSON.stringify({ acState }),
           });
-          return { id: a.id, room: pod.room?.name, requested: acState, result: res };
+          return { id: pod.id, room: pod.room?.name, requested: acState, result: res };
         },
       },
     ],

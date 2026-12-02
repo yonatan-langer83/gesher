@@ -173,3 +173,31 @@ test("config saved by Windows PowerShell (with a byte-order mark) still loads", 
   writeFileSync(file, "\uFEFF" + JSON.stringify({ language: "he", connectors: {} }));
   assert.equal(loadConfig(file).language, "he");
 });
+
+test("device may be omitted when only one is configured (empty arguments still work)", async () => {
+  const { call, calls } = await connect(config);
+  const st = JSON.parse((await call("switcher_get_status", {})).text);
+  assert.equal(st.device, "dud");
+  assert.equal(st.on, true);
+  assert.ok(calls.some((c) => c.includes("/switcher/get_state?type=touch&id=a1b2c3")));
+});
+
+test("device is required when several are configured, with a translated message", async () => {
+  const two: AppConfig = {
+    ...config,
+    language: "he",
+    connectors: {
+      shelly: {
+        devices: [
+          { id: "boiler", name: "Dud", host: "192.168.1.50", role: "boiler" },
+          { id: "lights", name: "Lights", host: "192.168.1.51" },
+        ],
+      },
+    },
+  };
+  const { call, calls } = await connect(two);
+  const r = await call("shelly_get_status", {});
+  assert.equal(r.isError, true);
+  assert.equal(r.text, "מוגדרים כמה מכשירים. יש לבחור אחד מהם: boiler, lights.");
+  assert.equal(calls.length, 0);
+});
