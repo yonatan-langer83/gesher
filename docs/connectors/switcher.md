@@ -7,10 +7,10 @@ Switcher devices (water heater switches, Touch, plugs) are controlled through th
 ## 1. Run the bridge
 
 ```bash
-docker run -d --restart unless-stopped -p 8000:8000 -e TZ="IST-2IDT,M3.4.4/26,M10.5.0" --name switcher_webapi tomerfi/switcher_webapi:latest
+docker run -d --restart unless-stopped -p 8000:8000 --name switcher_webapi tomerfi/switcher_webapi:latest
 ```
 
-`TZ` sets the bridge's clock to Israel time (with daylight saving time). Schedules are encoded with the bridge's clock, so without it they run at the wrong hour. Elsewhere, use your own zone, e.g. `-e TZ=Europe/Berlin`.
+Schedules are encoded with the **bridge's clock**. The bridge image is set to Israel time (`Asia/Jerusalem`) by default. Outside Israel, add your zone to the `docker run` command, e.g. `-e TZ=Europe/Berlin`, or the schedules run at the wrong hour.
 
 ## 2. Find your device id, IP and type
 
@@ -66,7 +66,7 @@ Schedules live **on the Switcher itself**: they run even if this server, the bri
 
 מכשירי Switcher (מפסקי דוד, Touch, שקעים) נשלטים דרך הגשר הקהילתי `switcher_webapi`, שרץ על מחשב באותה רשת ביתית (Raspberry Pi, NAS או כל מחשב שפועל תמיד).
 
-1. מריצים את הגשר עם הפקודה `docker run` שלמעלה. ההגדרה `TZ` קובעת לגשר את שעון ישראל (כולל שעון קיץ): התזמונים מחושבים לפי השעון של הגשר, ובלעדיה הם יפעלו בשעה הלא נכונה.
+1. מריצים את הגשר עם הפקודה `docker run` שלמעלה. התזמונים מחושבים לפי השעון של הגשר, והגשר מוגדר כברירת מחדל לשעון ישראל. מחוץ לישראל מוסיפים לפקודה את אזור הזמן, למשל `-e TZ=Europe/Berlin`.
 2. מוצאים את מזהה המכשיר, כתובת ה־IP והדגם עם הפקודה `switcher-discover-devices` של `aioswitcher`. מומלץ לקבע למכשיר כתובת IP בנתב.
 **ב־Windows**, ההדרכה המלאה (Docker, חומת אש, רשת אורחים) נמצאת ב־[RUN-WINDOWS.he.md](../RUN-WINDOWS.he.md).
 

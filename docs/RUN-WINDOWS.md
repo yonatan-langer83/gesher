@@ -56,7 +56,7 @@ Write down `device_id`, `device_key`, `ip_address` and the model in `device_type
 ## 4. Start the Switcher bridge
 
 ```powershell
-docker run -d --restart unless-stopped -p 8000:8000 -e TZ="IST-2IDT,M3.4.4/26,M10.5.0" --name switcher_webapi tomerfi/switcher_webapi:latest
+docker run -d --restart unless-stopped -p 8000:8000 --name switcher_webapi tomerfi/switcher_webapi:latest
 Invoke-RestMethod "http://localhost:8000/switcher/get_state?type=touch&id=<device_id>&ip=<ip_address>&key=<device_key>"
 ```
 
@@ -126,7 +126,7 @@ Quit Claude Desktop from the taskbar tray (closing the window is not enough) and
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| A schedule runs 2 hours late or early | The bridge clock is in UTC | Recreate the bridge with `-e TZ="IST-2IDT,M3.4.4/26,M10.5.0"` (step 4): `docker rm -f switcher_webapi`, then `docker run …` |
+| A schedule runs at the wrong hour | The bridge clock is in another time zone (the image defaults to Israel time) | Recreate the bridge with your zone: `docker rm -f switcher_webapi`, then `docker run … -e TZ=<your zone> …` |
 | `git pull`: *Your local changes to … package-lock.json would be overwritten* | `npm install` rewrote the lock file | `git checkout -- package-lock.json`, then `git pull` and `npm ci` (never changes the lock file) |
 | `git` / `docker` not recognized | Not installed, or old PowerShell window | Install (step 1), open a new window |
 | `failed to connect to the docker API … docker_engine` | Docker Desktop not running | Open Docker Desktop, wait for *Engine running* |
