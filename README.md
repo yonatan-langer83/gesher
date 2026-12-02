@@ -114,7 +114,7 @@ Every device can have a `site`, a `room` and `aliases`, in any language. The AI 
 { "id": "haifa-ac", "name": "מזגן משרד", "aliases": ["office AC", "המזגן במשרד"], "site": "Haifa office", "room": "My office", … }
 ```
 
-`gesher_list_devices` lists every device of every brand by site and room. Every tool accepts a device's id, name or alias; a name that fits several devices is never guessed.
+`gesher_list_devices` lists every device of every brand by site and room. Every tool accepts a device's id, name or alias. **Names, aliases and ids must be unique across all your devices**, every brand included: Gesher refuses to start with a duplicate and names it.
 
 ### Configuration
 
@@ -192,7 +192,7 @@ Design rules: connectors only translate between a vendor API and simple tools; a
 2. **v0.2** — Switcher, English + Hebrew ✅ · v0.2.1: first real-device test, Windows guide, device optional when only one is configured · v0.2.2: Switcher schedules · v0.2.3: schedules verified on a real device; bridge time zone · v0.2.4: once by default (also for tomorrow), default duration 45 min · v0.2.6: Switcher Breeze AC · v0.2.7: honest state (`state_source`), no AC switching by memory · v0.2.8: device names, aliases, sites and rooms
 3. **v0.3** — CoolAutomation; solar-surplus water heater routine as a ready-made prompt; remote (Streamable HTTP) transport with authentication; Somfy, Enphase
 4. **v0.4** — Critical-category connectors (PalGate, locks, alarms) with mandatory confirmation and audit log
-5. **Hosted version** — for people who don't want to run a server: managed credentials, multi-site, WhatsApp interface
+5. **Hosted version** — for people who don't want to run a server: managed credentials, multi-site, users and permissions ([design](docs/design/PERMISSIONS.md)), WhatsApp interface
 
 ---
 

@@ -77,7 +77,7 @@ const config: AppConfig = {
     switcher: {
       bridgeUrl: "http://192.168.1.10:8000/",
       devices: [
-        { id: "dud", name: "Dud shemesh", type: "touch", deviceId: "a1b2c3", ip: "192.168.1.60", role: "boiler" },
+        { id: "dud", name: "Switcher dud", type: "touch", deviceId: "a1b2c3", ip: "192.168.1.60", role: "boiler" },
         { id: "ac", name: "Salon AC", type: "breeze", deviceId: "d4e5f6", ip: "192.168.1.70", key: "0b" },
       ],
     },
@@ -422,8 +422,8 @@ test("device naming: one directory across brands by site and room; tools accept 
         devices: [
           { id: "home-boiler", name: "דוד שמש", site: "Home", room: "Bathroom", type: "touch", deviceId: "a1b2c3", ip: "192.168.1.60", role: "boiler" },
           { id: "haifa-ac", name: "מזגן משרד", aliases: ["office AC", "המזגן במשרד"], site: "Haifa office", room: "My office", type: "breeze", deviceId: "d4e5f6", ip: "192.168.1.70" },
-          { id: "tlv-ac", name: "AC", site: "Tel Aviv office", room: "Meeting room 4", type: "breeze", deviceId: "f7a8b9", ip: "192.168.2.71" },
-          { id: "home-ac", name: "AC", site: "Home", room: "Living room", type: "breeze", deviceId: "c1c2c3", ip: "192.168.1.72" },
+          { id: "tlv-ac", name: "AC meeting room 4", site: "Tel Aviv office", room: "Meeting room 4", type: "breeze", deviceId: "f7a8b9", ip: "192.168.2.71" },
+          { id: "home-ac", name: "מזגן סלון", site: "Home", room: "Living room", type: "breeze", deviceId: "c1c2c3", ip: "192.168.1.72" },
         ],
       },
     },
@@ -444,8 +444,25 @@ test("device naming: one directory across brands by site and room; tools accept 
   assert.ok(calls.some((c) => c.includes("get_breeze_state?type=breeze&id=d4e5f6")));
   await call("switcher_ac_get_status", { device: "המזגן במשרד" });
 
-  // A name shared by two ACs is not guessed.
-  const amb = await call("switcher_ac_get_status", { device: "ac" });
-  assert.equal(amb.isError, true);
-  assert.match(amb.text, /מתאים לכמה מכשירים: tlv-ac, home-ac/);
+  // An unknown name is reported with the known ids, never guessed.
+  const unknown = await call("switcher_ac_get_status", { device: "the AC" });
+  assert.equal(unknown.isError, true);
+});
+
+test("device names and aliases must be unique across all brands (checked at startup)", () => {
+  const dup: AppConfig = {
+    connectors: {
+      shelly: { devices: [{ id: "lamp", name: "Office AC", host: "192.168.1.5" }] },
+      switcher: { bridgeUrl: "http://x", devices: [{ id: "ac", name: "מזגן", aliases: ["office ac"], type: "breeze", deviceId: "d4e5f6", ip: "192.168.1.70" }] },
+    },
+  };
+  assert.throws(() => createServer(dup, { dataDir: mkdtempSync(join(tmpdir(), "gesher-data-")) }), /"office ac" is used by both "lamp" and "ac"/);
+});
+
+test("findDevice still refuses an ambiguous name if one slips through (defence in depth)", async () => {
+  const { findDevice } = await import("../src/core/types.js");
+  assert.throws(
+    () => findDevice([{ id: "a", name: "AC" }, { id: "b", name: "ac" }], "AC"),
+    (e: unknown) => (e as { key?: string }).key === "error.device_ambiguous",
+  );
 });

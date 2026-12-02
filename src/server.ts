@@ -15,7 +15,7 @@ import {
   type ToolDef,
 } from "./core/types.js";
 
-export const VERSION = "0.2.8";
+export const VERSION = "0.2.9";
 
 type Text = { content: { type: "text"; text: string }[]; isError?: boolean };
 const reply = (data: unknown, isError = false): Text => ({
@@ -54,7 +54,31 @@ export function buildTools(cfg: AppConfig, opts: ServerOptions = {}, t: Translat
     tools.push(...connector.tools());
     directory.push(...(connector.devices?.() ?? []));
   }
+  assertUniqueNames(directory);
   return [directoryTool(directory), ...tools];
+}
+
+/**
+ * Names and aliases must be unique across ALL devices of a user, every brand included,
+ * so "the AC" or "מזגן משרד" always means exactly one device. Ids must be unique too.
+ * Checked at startup: a duplicate is a configuration error, not something to guess at runtime.
+ */
+export function assertUniqueNames(directory: DirectoryEntry[]): void {
+  const seen = new Map<string, string>();
+  const problems: string[] = [];
+  for (const d of directory) {
+    const labels = new Set([d.id, d.name, ...(d.aliases ?? [])].map(normalizeName));
+    for (const label of labels) {
+      const owner = seen.get(label);
+      if (owner !== undefined && owner !== d.id) problems.push(`"${label}" is used by both "${owner}" and "${d.id}"`);
+      else seen.set(label, d.id);
+    }
+  }
+  if (problems.length > 0) {
+    throw new Error(
+      "Device names, aliases and ids must be unique across all devices. Fix config.json: " + problems.join("; "),
+    );
+  }
 }
 
 /**
