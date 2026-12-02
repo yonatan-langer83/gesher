@@ -61,17 +61,31 @@ export interface DirectoryEntry extends DeviceNaming {
   /** Connector id; its tools start with this prefix. */
   connector: string;
   /**
-   * How the panel reads and switches this device. Always through the normal tools, so
-   * every safety rule (policy, confirmation, limits, loop guard) applies to clicks as well.
+   * What this device can do, in shared terms, and which of its connector's tools does it.
+   * The shared tools (gesher_get_status, gesher_set_power, gesher_set_climate) and the panel
+   * call these tools through the normal safety pipeline, so every rule applies.
    */
-  panel?: {
-    status: PanelCall & { /** The status tool returns a list: pick the item with this id. */ pick?: string };
-    power?: PanelCall;
-  };
+  capabilities?: Capabilities;
 }
 
-/** A tool call the panel makes; it adds `on` (and `minutes`) to `args` for power. */
-export interface PanelCall {
+/** Shared vocabulary for what a device is. New kinds are added here first (docs/ONBOARDING.md). */
+export const DEVICE_KINDS = ["water_heater", "switch", "plug", "light", "ac", "heater", "shutter", "solar", "pump", "other"] as const;
+
+/** Shared capability names. One shared tool per capability, whatever the brand. */
+export const CAPABILITIES = ["status", "power", "climate"] as const;
+export type Capability = (typeof CAPABILITIES)[number];
+
+export interface Capabilities {
+  /** Read state. If the tool returns a list, `pick` is the id of this device's item. */
+  status: CapabilityCall & { pick?: string };
+  /** On/off; the caller adds `on` and, if given, `minutes`. */
+  power?: CapabilityCall;
+  /** AC / heating: the caller adds `on`, `mode`, `target_temperature_c`, `fan_level`. */
+  climate?: CapabilityCall;
+}
+
+/** A connector tool plus the fixed arguments that select this device. */
+export interface CapabilityCall {
   tool: string;
   args: Record<string, unknown>;
 }
@@ -147,7 +161,7 @@ export class UserError extends TranslatedError {}
  * Shared helper: find a configured device by id or throw a translated error.
  * With exactly one device configured, the id may be left out ("what's the boiler doing?").
  */
-export function findDevice<D extends { id: string; name?: string; aliases?: string[] }>(devices: D[], ref: string | undefined): D {
+export function findDevice<D extends { id: string; name?: string; aliases?: string[]; site?: string }>(devices: D[], ref: string | undefined): D {
   const known = devices.map((x) => x.id).join(", ");
   if (ref === undefined || ref.trim() === "") {
     if (devices.length === 1) return devices[0]!;
@@ -155,15 +169,29 @@ export function findDevice<D extends { id: string; name?: string; aliases?: stri
   }
   const byId = devices.find((x) => x.id === ref);
   if (byId) return byId;
-  // Also accept the display name or an alias (case- and space-insensitive).
-  const key = normalizeName(ref);
-  const byName = devices.filter((x) => [x.name, ...(x.aliases ?? [])].some((n) => n !== undefined && normalizeName(n) === key));
+  // "Haifa office / my office" or "my office (Haifa office)" picks the place explicitly.
+  const slash = /^(.+?)\s*\/\s*(.+)$/.exec(ref); // "site / name"
+  const paren = /^(.+?)\s*\((.+)\)\s*$/.exec(ref); // "name (site)"
+  const [sitePart, namePart] = slash ? [slash[1]!, slash[2]!] : paren ? [paren[2]!, paren[1]!] : [undefined, ref];
+  const site = sitePart === undefined ? undefined : normalizeName(sitePart);
+  const key = normalizeName(namePart);
+  const named = (x: D) => [x.name, ...(x.aliases ?? [])].some((n) => n !== undefined && normalizeName(n) === key);
+  let byName = devices.filter(named);
+  if (site !== undefined) {
+    byName = byName.filter((x) => x.site !== undefined && normalizeName(x.site) === site);
+    // A name may itself contain "/" or "(…)": then the whole text is the name.
+    if (byName.length === 0) byName = devices.filter((x) => [x.name, ...(x.aliases ?? [])].some((n) => n !== undefined && normalizeName(n) === normalizeName(ref)));
+  }
   if (byName.length === 1) return byName[0]!;
-  if (byName.length > 1) throw new UserError("error.device_ambiguous", { device: ref, matches: byName.map((x) => x.id).join(", ") });
+  if (byName.length > 1) {
+    const matches = byName.map((x) => (x.site ? `${x.id} (${x.site})` : x.id)).join(", ");
+    const first = byName.find((x) => x.site) ?? byName[0]!;
+    const example = first.site ? `${first.site} / ${namePart.trim()}` : first.id;
+    throw new UserError("error.device_ambiguous", { device: ref, matches, example });
+  }
   throw new UserError("error.unknown_device", { device: ref, known });
 }
 
-/** Lowercase, trimmed, single spaces; Hebrew and other scripts unchanged. */
 export function normalizeName(s: string): string {
   return s.normalize("NFC").trim().toLowerCase().replace(/\s+/g, " ");
 }

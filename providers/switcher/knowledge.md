@@ -1,8 +1,12 @@
-# Provider spec: Switcher
+# Provider knowledge: Switcher
 
 English | [עברית](#עברית)
 
 How Gesher talks to Switcher devices, what each answer looks like, and every quirk found so far. **Read this before changing the Switcher connector.** Every fact has a source: `REAL` (seen on a device) or `DERIVED` (read from the bridge or library code), with a date.
+
+## Summary
+
+Israeli water-heater relays, plugs and the Breeze infrared AC controller. No official API: Gesher talks to the community bridge `switcher_webapi`, which uses the `aioswitcher` library over the local network. Relays are measured (power, current); the Breeze is infrared, so its on/off is assumed. Status, power and climate are wired to the shared tools; schedules are Switcher-only tools.
 
 ## Chain
 
@@ -53,7 +57,7 @@ Enums are serialized by **name** (UPPERCASE) in answers, but sent by **display v
 ## Updating this spec
 
 1. On a real setup: `npm run capture:switcher` (read-only; removes id, IP and key).
-2. Compare `test/fixtures/switcher/captured/*.json` with the fixtures here; replace `DERIVED` ones with `REAL` captures, and add the date to the table.
+2. Compare `providers/switcher/fixtures/captured/*.json` with the fixtures here; replace `DERIVED` ones with `REAL` captures, and add the date to the table.
 3. `npm test`. The **contract test** fails if a field Gesher relies on disappears or is renamed. Fix the connector, then add a quirk row.
 
 ---

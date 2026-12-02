@@ -1,0 +1,9 @@
+{
+  "code": "he",
+  "name": "Hebrew",
+  "native_name": "עברית",
+  "dir": "rtl",
+  "status": "draft",
+  "reviewed_by": [],
+  "style_guide": "docs/STYLE-he.md"
+}

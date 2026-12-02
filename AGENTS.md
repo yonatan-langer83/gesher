@@ -20,6 +20,8 @@ AI-assisted contributions are welcome. AI changes who does the work, not who own
 8. **Read back what a script wrote** before committing. Passing checks don't catch wrong prose.
 9. **Honest state.** Every status returns `state_source` (`measured` / `reported` / `assumed`). One-way (infrared) devices never fill on/off from memory: use `requireExplicitPower`.
 10. **Vendor names** only to say what is supported. Feature names use our own words.
+11. **Know before you build.** New providers, device models and languages follow [docs/ONBOARDING.md](docs/ONBOARDING.md) stage by stage; the passport (`providers/<id>/passport.json`) must match the code, and `docs/API.md` must be regenerated (`npm run docs:api`).
+12. **Shared words.** Use the shared tools, capability names, input names and device kinds before inventing new ones; check [docs/API.md](docs/API.md) for conflicts.
 
 ## Checks before every push
 

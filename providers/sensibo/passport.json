@@ -1,0 +1,62 @@
+{
+  "id": "sensibo",
+  "vendor": "Sensibo",
+  "stage": "build",
+  "stages": {
+    "research": "2026-12-02",
+    "spec": "2026-12-02",
+    "build": "2026-12-02",
+    "verified": null,
+    "published": null
+  },
+  "kinds": [
+    "ac"
+  ],
+  "capabilities": [
+    "status",
+    "power",
+    "climate"
+  ],
+  "access": {
+    "type": "cloud",
+    "auth": "API key (home.sensibo.com/me/api)",
+    "needs": [
+      "Sensibo account",
+      "Internet"
+    ]
+  },
+  "api": {
+    "name": "Sensibo REST API",
+    "version": "v2",
+    "docs": "https://sensibo.github.io/",
+    "official": true,
+    "checked": "2026-12-02"
+  },
+  "tools": [
+    "sensibo_list_acs",
+    "sensibo_set_ac"
+  ],
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/users/me/pods",
+      "fixture": null
+    },
+    {
+      "method": "POST",
+      "path": "/pods/{id}/acStates",
+      "fixture": null
+    }
+  ],
+  "devices_tested": [],
+  "sample_config": {
+    "apiKey": "test",
+    "devices": [
+      {
+        "id": "sensibo-pod1",
+        "name": "Sensibo Bedroom AC"
+      }
+    ]
+  },
+  "review_every_days": 180
+}

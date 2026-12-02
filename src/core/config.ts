@@ -9,6 +9,12 @@ export interface AppConfig {
   dataDir?: string;
   limits?: Partial<Limits>;
   policy?: PolicyRules;
+  /**
+   * "all" (default): shared tools plus every connector tool.
+   * "core": shared tools only, plus connector tools they don't cover (schedules, solar…).
+   * Use "core" with many providers so the AI sees a short, stable tool list.
+   */
+  tools?: "all" | "core";
   /** One section per connector id. A connector is enabled only if its section exists. */
   connectors: Record<string, unknown>;
 }

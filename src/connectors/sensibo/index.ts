@@ -39,9 +39,10 @@ export const createSensibo: ConnectorFactory<SensiboConfig> = (config, ctx) => {
         ...naming(d),
         kind: "ac",
         connector: "sensibo",
-        panel: {
+        capabilities: {
           status: { tool: "sensibo_list_acs", args: {}, pick: d.id },
           power: { tool: "sensibo_set_ac", args: { id: d.id } },
+          climate: { tool: "sensibo_set_ac", args: { id: d.id } },
         },
       })),
     tools: (): ToolDef[] => [

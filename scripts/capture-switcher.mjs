@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Capture REAL answers from the Switcher bridge, READ-ONLY, as test fixtures.
 // Usage:  npm run capture:switcher            (uses config.json or GESHER_CONFIG)
-// Writes: test/fixtures/switcher/captured/<date>.<device>.<endpoint>.json
+// Writes: providers/switcher/fixtures/captured/<date>.<device>.<endpoint>.json
 // Nothing is switched or changed: only get_state, get_breeze_state and get_schedules are called.
 // Device id, IP and login key are removed from the saved request.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -16,7 +16,7 @@ if (!sw) {
   process.exit(1);
 }
 const base = sw.bridgeUrl.replace(/\/$/, "");
-const outDir = join("test", "fixtures", "switcher", "captured");
+const outDir = join("providers", "switcher", "fixtures", "captured");
 mkdirSync(outDir, { recursive: true });
 const date = new Date().toISOString().slice(0, 10);
 
@@ -39,4 +39,4 @@ for (const d of sw.devices ?? []) {
     console.log(`${res.status}  ${file}  [${keys}]`);
   }
 }
-console.log("Done. Compare with test/fixtures/switcher/*.json and update the fixtures marked DERIVED.");
+console.log("Done. Compare with providers/switcher/fixtures/*.json and update the fixtures marked DERIVED.");

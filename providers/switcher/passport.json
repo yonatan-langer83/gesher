@@ -1,0 +1,124 @@
+{
+  "id": "switcher",
+  "vendor": "Switcher",
+  "stage": "verified",
+  "stages": {
+    "research": "2026-12-02",
+    "spec": "2026-12-02",
+    "build": "2026-12-02",
+    "verified": "2026-12-02",
+    "published": null
+  },
+  "kinds": [
+    "water_heater",
+    "switch",
+    "plug",
+    "ac"
+  ],
+  "capabilities": [
+    "status",
+    "power",
+    "climate"
+  ],
+  "access": {
+    "type": "local-bridge",
+    "auth": "Device id + login key from discovery (no account)",
+    "needs": [
+      "switcher_webapi bridge in Docker on the home network",
+      "PC and devices on the same, non-guest network"
+    ]
+  },
+  "api": {
+    "name": "switcher_webapi (community, aioswitcher)",
+    "version": "Docker latest, aioswitcher 6.7.0",
+    "docs": "https://github.com/TomerFi/switcher_webapi",
+    "official": false,
+    "checked": "2026-12-02"
+  },
+  "tools": [
+    "switcher_list_devices",
+    "switcher_get_status",
+    "switcher_set_power",
+    "switcher_list_schedules",
+    "switcher_create_schedule",
+    "switcher_delete_schedule",
+    "switcher_ac_get_status",
+    "switcher_ac_set"
+  ],
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/switcher/get_state",
+      "fixture": "get_state.touch.on.json"
+    },
+    {
+      "method": "POST",
+      "path": "/switcher/turn_on",
+      "fixture": "turn_on.json"
+    },
+    {
+      "method": "POST",
+      "path": "/switcher/turn_off",
+      "fixture": "turn_on.json"
+    },
+    {
+      "method": "GET",
+      "path": "/switcher/get_schedules",
+      "fixture": "get_schedules.one.json"
+    },
+    {
+      "method": "POST",
+      "path": "/switcher/create_schedule",
+      "fixture": "create_schedule.json"
+    },
+    {
+      "method": "DELETE",
+      "path": "/switcher/delete_schedule",
+      "fixture": "delete_schedule.missing.json"
+    },
+    {
+      "method": "GET",
+      "path": "/switcher/get_breeze_state",
+      "fixture": "get_breeze_state.off.json"
+    },
+    {
+      "method": "PATCH",
+      "path": "/switcher/control_breeze_device",
+      "fixture": "control_breeze_device.json"
+    }
+  ],
+  "devices_tested": [
+    {
+      "model": "Switcher Touch (030b)",
+      "date": "2026-12-02"
+    },
+    {
+      "model": "Switcher Breeze (0e01), Electra remote ELEC7014",
+      "date": "2026-12-02"
+    }
+  ],
+  "sample_config": {
+    "bridgeUrl": "http://bridge:8000",
+    "devices": [
+      {
+        "id": "switcher-boiler",
+        "name": "Switcher Boiler",
+        "type": "touch",
+        "deviceId": "aaaaaa",
+        "ip": "192.0.2.2",
+        "key": "00",
+        "role": "boiler"
+      },
+      {
+        "id": "switcher-ac",
+        "name": "Switcher AC",
+        "type": "breeze",
+        "deviceId": "bbbbbb",
+        "ip": "192.0.2.10",
+        "key": "00"
+      }
+    ]
+  },
+  "relationship": "Community maintainer TomerFi; feature request aioswitcher#1000 (one-time schedules on any date)",
+  "review_every_days": 60
+}

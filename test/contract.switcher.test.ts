@@ -11,13 +11,13 @@ import type { AppConfig } from "../src/core/config.js";
 
 /**
  * Contract tests: Gesher against the answers the Switcher bridge really gives.
- * Fixtures live in test/fixtures/switcher and are described in docs/providers/switcher.md.
+ * Fixtures live in providers/switcher/fixtures and are described in providers/switcher/knowledge.md.
  * If the bridge changes its answers, re-capture them (npm run capture:switcher) and these tests
  * show exactly what changed, before users notice.
  */
 
 type Fixture = { _source: string; request: { method: string; path: string }; status: number; response: unknown };
-const DIR = join(process.cwd(), "test", "fixtures", "switcher");
+const DIR = join(process.cwd(), "providers", "switcher", "fixtures");
 const load = (name: string) => JSON.parse(readFileSync(join(DIR, name), "utf8")) as Fixture;
 
 /** The fields Gesher relies on, per endpoint. Changing these is a breaking provider change. */

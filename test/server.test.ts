@@ -126,7 +126,7 @@ test("all tools are listed", async () => {
   const { client } = await connect(config);
   const names = (await client.listTools()).tools.map((t) => t.name).sort();
   assert.deepEqual(names, [
-    "gesher_list_devices", "gesher_panel", "sensibo_list_acs", "sensibo_set_ac", "shelly_get_status", "shelly_list_devices",
+    "gesher_get_status", "gesher_list_devices", "gesher_panel", "gesher_set_climate", "gesher_set_power", "sensibo_list_acs", "sensibo_set_ac", "shelly_get_status", "shelly_list_devices",
     "shelly_set_switch", "solaredge_overview", "solaredge_power_now",
     "switcher_ac_get_status", "switcher_ac_set",
     "switcher_create_schedule", "switcher_delete_schedule", "switcher_get_status",
@@ -432,7 +432,7 @@ test("device naming: one directory across brands by site and room; tools accept 
 
   const all = JSON.parse((await call("gesher_list_devices", {})).text) as { id: string; kind: string; connector: string; site: string }[];
   assert.equal(all.length, 5);
-  assert.deepEqual(all.find((d) => d.id === "tlv-shutters"), { id: "tlv-shutters", name: "Shutters", site: "Tel Aviv office", room: "Meeting room 4", kind: "other", connector: "shelly" });
+  assert.deepEqual(all.find((d) => d.id === "tlv-shutters"), { id: "tlv-shutters", name: "Shutters", site: "Tel Aviv office", room: "Meeting room 4", kind: "other", connector: "shelly", can: ["status", "power"] });
 
   const haifa = JSON.parse((await call("gesher_list_devices", { site: "haifa", kind: "ac" })).text) as { id: string }[];
   assert.deepEqual(haifa.map((d) => d.id), ["haifa-ac"]);
@@ -449,7 +449,7 @@ test("device naming: one directory across brands by site and room; tools accept 
   assert.equal(unknown.isError, true);
 });
 
-test("device names and aliases must be unique across all brands (checked at startup)", () => {
+test("device names and aliases must be unique within a site, across all brands (checked at startup)", () => {
   const dup: AppConfig = {
     connectors: {
       shelly: { devices: [{ id: "lamp", name: "Office AC", host: "192.168.1.5" }] },
@@ -457,6 +457,41 @@ test("device names and aliases must be unique across all brands (checked at star
     },
   };
   assert.throws(() => createServer(dup, { dataDir: mkdtempSync(join(tmpdir(), "gesher-data-")) }), /"office ac" is used by both "lamp" and "ac"/);
+  const sameId: AppConfig = {
+    connectors: {
+      shelly: { devices: [{ id: "office", name: "A", site: "Home", host: "192.168.1.5" }] },
+      switcher: { bridgeUrl: "http://x", devices: [{ id: "office", name: "B", site: "Haifa", type: "touch", deviceId: "d", ip: "192.168.1.6" }] },
+    },
+  };
+  assert.throws(() => createServer(sameId, { dataDir: mkdtempSync(join(tmpdir(), "gesher-data-")) }), /id "office" is used twice/);
+});
+
+test("the same name in two places is fine; the place picks it, a bare name asks which place", async () => {
+  const cfg: AppConfig = {
+    connectors: {
+      shelly: {
+        devices: [
+          { id: "home-office-light", name: "My office", site: "Home", host: "10.0.0.5" },
+          { id: "haifa-office-light", name: "My office", site: "Haifa office", host: "10.0.0.6" },
+        ],
+      },
+    },
+  };
+  const { call } = await connect(cfg);
+  const bare = await call("shelly_get_status", { device: "my office" });
+  assert.equal(bare.isError, true);
+  assert.match(bare.text, /home-office-light \(Home\), haifa-office-light \(Haifa office\)/);
+  assert.match(bare.text, /"Home \/ my office"/);
+  for (const ref of ["Haifa office / my office", "my office (Haifa office)", "haifa-office-light"]) {
+    const r = await call("shelly_get_status", { device: ref });
+    assert.equal(r.isError, false, ref);
+    assert.equal(JSON.parse(r.text).device, "haifa-office-light", ref);
+  }
+});
+
+test("findDevice: a name that itself contains a slash still works", async () => {
+  const { findDevice } = await import("../src/core/types.js");
+  assert.equal(findDevice([{ id: "x", name: "AC 1/2", site: "Home" }, { id: "y", name: "Lamp" }], "AC 1/2").id, "x");
 });
 
 test("findDevice still refuses an ambiguous name if one slips through (defence in depth)", async () => {

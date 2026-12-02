@@ -1,0 +1,53 @@
+{
+  "id": "solaredge",
+  "vendor": "SolarEdge",
+  "stage": "build",
+  "stages": {
+    "research": "2026-12-02",
+    "spec": "2026-12-02",
+    "build": "2026-12-02",
+    "verified": null,
+    "published": null
+  },
+  "kinds": [
+    "solar"
+  ],
+  "capabilities": [],
+  "access": {
+    "type": "cloud",
+    "auth": "Site API key from the monitoring portal",
+    "needs": [
+      "SolarEdge monitoring account",
+      "Internet"
+    ]
+  },
+  "api": {
+    "name": "SolarEdge Monitoring API",
+    "version": "v1",
+    "docs": "https://knowledge-center.solaredge.com/sites/kc/files/se_monitoring_api.pdf",
+    "official": true,
+    "checked": "2026-12-02"
+  },
+  "tools": [
+    "solaredge_power_now",
+    "solaredge_overview"
+  ],
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/site/{siteId}/currentPowerFlow",
+      "fixture": null
+    },
+    {
+      "method": "GET",
+      "path": "/site/{siteId}/overview",
+      "fixture": null
+    }
+  ],
+  "devices_tested": [],
+  "sample_config": {
+    "apiKey": "test",
+    "siteId": "1"
+  },
+  "review_every_days": 180
+}

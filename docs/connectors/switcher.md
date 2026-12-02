@@ -99,4 +99,4 @@ The Breeze controls a split AC by infrared, using a remote profile for your AC m
 
 </div>
 
-Full provider spec (endpoints, answers, quirks with sources and tests): [docs/providers/switcher.md](../providers/switcher.md).
+Full provider spec (endpoints, answers, quirks with sources and tests): [providers/switcher/knowledge.md](../../providers/switcher/knowledge.md).

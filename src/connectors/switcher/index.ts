@@ -450,10 +450,16 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
           ...naming(d),
           kind: kindOf(d),
           connector: "switcher",
-          panel: {
-            status: { tool: ac ? "switcher_ac_get_status" : "switcher_get_status", args: { device: d.id } },
-            power: { tool: ac ? "switcher_ac_set" : "switcher_set_power", args: { device: d.id } },
-          },
+          capabilities: ac
+            ? {
+                status: { tool: "switcher_ac_get_status", args: { device: d.id } },
+                power: { tool: "switcher_ac_set", args: { device: d.id } },
+                climate: { tool: "switcher_ac_set", args: { device: d.id } },
+              }
+            : {
+                status: { tool: "switcher_get_status", args: { device: d.id } },
+                power: { tool: "switcher_set_power", args: { device: d.id } },
+              },
         };
       }),
   };

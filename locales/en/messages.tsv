@@ -19,7 +19,7 @@ error.schedule_not_deleted	The Switcher did not confirm deleting schedule {id}: 
 error.ac_no_remote	No remote profile for "{device}". Add "remoteId" (e.g. ELEC7014) to its config.
 error.ac_power_required	Say whether the AC should be on or off with this change: the controller sends the full state by infrared and cannot see the AC's real state, so a change without on/off could switch it.
 error.nothing_to_change	Nothing to change: give on/off and the settings to set.
-error.device_ambiguous	"{device}" matches several devices: {matches}. Say which one (use the id, or add site and room).
+error.device_ambiguous	"{device}" matches several devices: {matches}. Say which place, for example "{example}".
 error.generic	Error: {message}
 
 # Tool titles (shown to people in the AI app)
@@ -73,3 +73,28 @@ panel.kind.switch	Switch
 panel.kind.plug	Plug
 panel.kind.light	Light
 panel.summary	Showing {count} devices in the Gesher panel.
+tool.gesher_get_status.title	Device state (any brand)
+tool.gesher_set_power.title	Turn a device on or off (any brand)
+tool.gesher_set_climate.title	Change AC settings (any brand)
+error.not_allowed	"{action}" isn't allowed by this Gesher's policy.
+error.capability_missing	"{device}" can't do this ({capability}), or it isn't allowed.
+error.invalid_input	Invalid input for {tool}: {details}
+panel.kind.heater	Heater
+panel.kind.shutter	Shutter
+panel.kind.solar	Solar
+panel.kind.pump	Pump
+panel.kind.other	Device
+panel.float	Float
+panel.float_hint	Keep the panel in a small window while you chat
+panel.fullscreen	Full screen
+panel.back_inline	Back to chat
+panel.count_on	on
+panel.count_off	off
+panel.count_problem	with a problem
+prompt.panel.description	Open the device panel
+prompt.panel.text	Open the Gesher panel (gesher_panel).
+panel.mode.cool	cool
+panel.mode.heat	heat
+panel.mode.fan	fan
+panel.mode.dry	dry
+panel.mode.auto	auto

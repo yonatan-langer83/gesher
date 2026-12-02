@@ -114,7 +114,7 @@ Every device can have a `site`, a `room` and `aliases`, in any language. The AI 
 { "id": "haifa-ac", "name": "מזגן משרד", "aliases": ["office AC", "המזגן במשרד"], "site": "Haifa office", "room": "My office", … }
 ```
 
-`gesher_list_devices` lists every device of every brand by site and room. Every tool accepts a device's id, name or alias. **Names, aliases and ids must be unique across all your devices**, every brand included: Gesher refuses to start with a duplicate and names it.
+`gesher_list_devices` lists every device of every brand by site and room. Every tool accepts a device's id, name or alias. **Ids are unique across all devices; names and aliases only within a site**: "My office" can exist at Home and in the Haifa office. Then "Haifa office / my office" (or "my office (Haifa office)") picks one, and a bare "my office" makes Gesher ask which place. A duplicate within one site stops Gesher at startup with a message naming it.
 
 ### Configuration
 
@@ -137,66 +137,35 @@ Switcher setup (bridge, finding device ids): [docs/connectors/switcher.md](docs/
 
 ---
 
-## Tools (v0.2)
+## Tools
 
-When only one device of a brand is configured, `device` can be left out ("what's the boiler doing?").
+**Shared tools work the same for every brand**, so the AI learns three verbs, not eight tools per provider:
 
 | Tool | Risk | What it does |
 |---|---|---|
-| `gesher_list_devices` | read | Every device of every brand, by site and room, with aliases; filters: site, room, kind |
-| `shelly_list_devices` | read | Configured relays and their role |
-| `shelly_get_status` | read | On/off, live watts, voltage, energy |
-| `shelly_set_switch` | write | On/off with automatic hardware off-timer |
-| `sensibo_list_acs` | read | All ACs, state, room temperature and humidity |
-| `sensibo_set_ac` | write | On/off, mode, target temperature, fan |
-| `solaredge_power_now` | read | Live solar production, consumption, grid, surplus |
-| `solaredge_overview` | read | Energy today / month / year / lifetime |
-| `switcher_list_devices` | read | Configured Switcher devices |
-| `switcher_get_status` | read | On/off, watts, amps, time left |
-| `switcher_set_power` | write | On with Switcher's own auto-off timer, or off |
-| `switcher_list_schedules` | read | Schedules stored on the device |
-| `switcher_create_schedule` | write | Store a schedule on the device: once by default ("tomorrow 06:00"; 45 min unless told otherwise), repeating only when asked; runs even when Gesher is off |
-| `switcher_delete_schedule` | write | Remove a stored schedule |
-| `switcher_ac_get_status` | read | Breeze AC: on/off, mode, room and target °C, fan, swing |
-| `switcher_ac_set` | write | Breeze AC: on/off, mode, target °C (within limits), fan, swing |
+| `gesher_list_devices` | read | Every device by site and room, with aliases and what it `can` do; filters: site, room, kind |
+| `gesher_get_status` | read | State of any device, with `state_source` (measured / reported / assumed) |
+| `gesher_set_power` | write | On/off for any device; `minutes` for auto-off (water heaters always get one) |
+| `gesher_set_climate` | write | Any AC: on/off, mode, target °C, fan |
+| `gesher_panel` | read | The device panel (below) |
 
----
+Provider tools add what only one brand has (Switcher schedules, solar data). **The full, always-current list with inputs and risk: [docs/API.md](docs/API.md)** (generated from the code).
 
-## Architecture
-
-```
-src/
-  core/          types, permission policy + loop guard, config, i18n, http helper
-  connectors/
-    index.ts     registry: one line per vendor
-    shelly/      one folder per vendor, self-contained
-    sensibo/
-    solaredge/
-    switcher/
-  server.ts      wraps every connector tool in the safety pipeline
-  index.ts       stdio entry point
-locales/
-  en/messages.tsv   all English text (source)
-  he/messages.tsv   all Hebrew text
-docs/            I18N, Hebrew style guide, connector guide, per-vendor setup
-test/            end-to-end and translation tests with mocked vendor APIs (no devices needed)
-```
-
-Design rules: connectors only translate between a vendor API and simple tools; all safety decisions live in `core/` so they are the same for every vendor; all text lives in `locales/`; every connector is testable without hardware.
+With many providers, set `"tools": "core"` in `config.json`: the AI then sees the shared tools plus only the provider tools they don't cover.
 
 ---
 
 ## Device panel
 
-Ask your AI to "open the Gesher panel". Clients that support MCP Apps (Claude, ChatGPT, VS Code, Goose) show one clean view of every device by site and room, with on/off buttons.
+Ask your AI to "open the Gesher panel", or pick **panel** from Gesher's prompts in the client's menu ("/" or "+" in Claude). Clients that support MCP Apps (Claude, ChatGPT, VS Code, Goose) show one clean view: a bordered block per place, rooms inside, on/off buttons. Where the client allows it, **Float** keeps the panel in a small window while you chat, and **Full screen** opens it large.
 
 - **How sure is the state?** A solid dot means measured on the device; a dashed ring means *assumed* (the last infrared command, which the AC can't confirm).
-- **Same rules as the AI.** Every click goes through the normal Gesher tools: confirmation, safety limits, policy and the loop guard all apply. Devices you can't read are not shown; buttons you may not use are not shown.
+- **Same rules as the AI.** Every click goes through the shared tools (`gesher_set_power`): confirmation, safety limits, policy and the loop guard all apply. Devices you can't read are not shown; buttons you may not use are not shown.
 - English and Hebrew (right-to-left); follows the client's light or dark theme. Works without internet access from the panel itself.
 
-## Provider specs
+## Adding providers, devices and languages
 
-Each provider gets a spec with real recorded answers and contract tests, so updates don't break what works (Switcher done, others next): [docs/providers](docs/providers/README.md).
+Gesher grows by one protocol: **know before you build**. Each provider has a passport (structured facts the tests check against the code), a living knowledge file and recorded API answers in [providers/](providers/README.md). The steps, from research to published, and the rules for API changes and new languages: [docs/ONBOARDING.md](docs/ONBOARDING.md). Where each provider stands: `npm run providers`.
 
 ## Roadmap
 

@@ -1,13 +1,15 @@
 {
   "name": "gesher",
-  "version": "0.2.11",
+  "version": "0.3.0",
   "description": "Open source MCP server that lets AI assistants safely talk to real devices (Shelly, Sensibo, SolarEdge, Switcher, ...). English and Hebrew.",
   "main": "dist/src/index.js",
   "scripts": {
     "build": "tsc",
     "start": "node dist/src/index.js",
     "test": "npm run build && node --test dist/test/*.test.js",
-    "capture:switcher": "node scripts/capture-switcher.mjs"
+    "capture:switcher": "node scripts/capture-switcher.mjs",
+    "docs:api": "npm run build && node scripts/gen-api.mjs",
+    "providers": "npm run build && node scripts/providers-report.mjs"
   },
   "keywords": [
     "mcp",
@@ -44,6 +46,7 @@
     "locales",
     "README.md",
     "README.he.md",
-    "LICENSE"
+    "LICENSE",
+    "providers"
   ]
 }

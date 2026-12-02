@@ -24,6 +24,7 @@ function fakeFetch(opts: { shellyDown?: boolean } = {}) {
         return json({ state: "OFF", mode: "COOL", fan_level: "AUTO", temperature: 21.6, target_temperature: 24, swing: "OFF", remote_id: "ELEC7014" });
       case "/switcher/turn_off":
       case "/switcher/turn_on":
+      case "/switcher/control_breeze_device":
         return json({});
       case "/rpc/Switch.GetStatus":
         if (opts.shellyDown) throw new Error("connect ECONNREFUSED 10.0.0.30:80");
@@ -101,7 +102,9 @@ test("panel shows every device by site and room, with honest state and units", a
   assert.equal(boiler.state_source, "measured");
   assert.equal(boiler.details.power_w, 2101);
   assert.equal(boiler.kind, "water_heater");
-  assert.deepEqual(boiler.power, { tool: "switcher_set_power", args: { device: "boiler" }, needs_confirm: true });
+  assert.deepEqual(boiler.can, ["status", "power"]);
+  assert.equal(boiler.needs_confirm, true);
+  assert.deepEqual(p.devices.find((d) => d.id === "ac")!.can, ["status", "power", "climate"]);
   const ac = p.devices.find((d) => d.id === "ac")!;
   assert.equal(ac.on, false);
   assert.equal(ac.state_source, "assumed");
@@ -124,18 +127,18 @@ test("panel follows the policy: denied status hides the device, denied control h
   });
   const { structuredContent: p } = await panel();
   assert.deepEqual(p.devices.map((d) => d.id).sort(), ["boiler", "light"]);
-  assert.equal(p.devices.find((d) => d.id === "boiler")!.power, undefined);
-  assert.equal(p.devices.find((d) => d.id === "light")!.power!.needs_confirm, false);
+  assert.deepEqual(p.devices.find((d) => d.id === "boiler")!.can, ["status"]);
+  assert.equal(p.devices.find((d) => d.id === "light")!.needs_confirm, false);
   // and the hidden tool can't be called around the panel either
   assert.ok(!(await client.listTools()).tools.some((x) => x.name === "switcher_set_power"));
 });
 
-test("a click goes through the normal tool: confirmation first, then the action", async () => {
+test("a click goes through the shared tool: confirmation first, then the action", async () => {
   const { client, calls } = await connect();
-  const first = (await client.callTool({ name: "switcher_set_power", arguments: { device: "boiler", on: false } })) as { content: { text: string }[] };
+  const first = (await client.callTool({ name: "gesher_set_power", arguments: { device: "boiler", on: false } })) as { content: { text: string }[] };
   assert.ok(!calls.some((c) => c.includes("turn_off")), "nothing switched before confirmation");
   assert.match(first.content[0]!.text, /confirm/i);
-  await client.callTool({ name: "switcher_set_power", arguments: { device: "boiler", on: false, confirm: true } });
+  await client.callTool({ name: "gesher_set_power", arguments: { device: "boiler", on: false, confirm: true } });
   assert.ok(calls.some((c) => c.startsWith("POST /switcher/turn_off")));
 });
 
@@ -151,4 +154,72 @@ test("one unreachable device shows its problem; the others still load", async ()
 test("refreshing the panel often is never blocked by the loop guard", async () => {
   const { panel } = await connect();
   for (let i = 0; i < 5; i++) assert.equal((await panel()).structuredContent.devices.length, 3);
+});
+
+test("shared tools: one verb for every brand, forwarded through the vendor tool's rules", async () => {
+  const { client, calls } = await connect();
+  const call = async (name: string, args: Record<string, unknown>) =>
+    (await client.callTool({ name, arguments: args })) as { content: { text: string }[]; isError?: boolean };
+
+  const st = JSON.parse((await call("gesher_get_status", { device: "Salon AC" })).content[0]!.text);
+  assert.equal(st.device, "ac");
+  assert.equal(st.site, "Home");
+  assert.equal(st.state_source, "assumed");
+
+  // climate needs confirmation like switcher_ac_set does, then sends the full command
+  const ask = await call("gesher_set_climate", { device: "ac", on: true, target_temperature_c: 22 });
+  assert.match(ask.content[0]!.text, /confirm/i);
+  assert.ok(!calls.some((c) => c.includes("control_breeze_device")));
+  const done = await call("gesher_set_climate", { device: "ac", on: true, target_temperature_c: 22, confirm: true });
+  assert.equal(done.isError, undefined, done.content[0]!.text);
+  const patch = calls.find((c) => c.startsWith("PATCH /switcher/control_breeze_device"))!;
+  assert.match(patch, /"device_state":"on"/);
+  assert.match(patch, /"target_temp":22/);
+
+  // safety limits still apply through the shared tool
+  const hot = await call("gesher_set_climate", { device: "ac", on: true, target_temperature_c: 35, confirm: true });
+  assert.equal(hot.isError, true);
+  assert.match(hot.content[0]!.text, /30/);
+
+  // a light has no climate
+  const nope = await call("gesher_set_climate", { device: "light", on: true });
+  assert.equal(nope.isError, true);
+  assert.match(nope.content[0]!.text, /climate/);
+});
+
+test("shared tools respect the policy: a denied vendor tool can't be reached through them", async () => {
+  const { client } = await connect({ ...base, policy: { switcher_set_power: "deny" } });
+  const r = (await client.callTool({ name: "gesher_set_power", arguments: { device: "boiler", on: true, confirm: true } })) as { content: { text: string }[]; isError?: boolean };
+  assert.equal(r.isError, true);
+  const list = JSON.parse(((await client.callTool({ name: "gesher_list_devices", arguments: {} })) as { content: { text: string }[] }).content[0]!.text);
+  assert.deepEqual(list.find((d: { id: string }) => d.id === "boiler").can, ["status"]);
+});
+
+test('"core" tool mode: shared tools replace the covered vendor tools, the rest stay', async () => {
+  const { client } = await connect({ ...base, tools: "core" });
+  const names = (await client.listTools()).tools.map((x) => x.name).sort();
+  assert.ok(names.includes("gesher_set_power") && names.includes("switcher_create_schedule"));
+  for (const covered of ["switcher_set_power", "switcher_get_status", "switcher_ac_set", "shelly_set_switch"]) assert.ok(!names.includes(covered), covered);
+});
+
+test("the runner checks input against the tool's schema even when called internally", async () => {
+  const { createRunner } = await import("../src/core/runner.js");
+  const { z } = await import("zod");
+  const runner = createRunner(
+    [{ name: "x_set", description: "", risk: "read", input: { level: z.number().int() }, run: async (a) => a }],
+    undefined,
+    (k, p) => `${k} ${JSON.stringify(p ?? {})}`,
+  );
+  const bad = await runner.run("x_set", { level: "high" });
+  assert.equal(bad.kind, "error");
+  assert.match((bad as { text: string }).text, /error\.invalid_input/);
+  assert.deepEqual(await runner.run("x_set", { level: 3 }), { kind: "ok", data: { level: 3 } });
+});
+
+test("the panel is one click away: a prompt in the client's menu asks for it", async () => {
+  const { client } = await connect({ ...base, language: "he" });
+  const prompts = (await client.listPrompts()).prompts;
+  assert.ok(prompts.some((p) => p.name === "panel"));
+  const msg = (await client.getPrompt({ name: "panel" })).messages[0]!;
+  assert.match((msg.content as { text: string }).text, /gesher_panel/);
 });

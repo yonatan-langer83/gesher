@@ -70,3 +70,27 @@ export function createTranslator(lang: Lang = SOURCE_LANG): Translate {
     return text.replace(/\{(\w+)\}/g, (m, name: string) => (name in params ? String(params[name]) : m));
   };
 }
+
+/**
+ * locales/<lang>/language.json: the language's passport. Adding a language = a folder with
+ * messages.tsv + language.json (see docs/ONBOARDING.md, "Onboard a language").
+ */
+export interface LanguageInfo {
+  code: string;
+  name: string;
+  native_name: string;
+  dir: "ltr" | "rtl";
+  /** source = English; draft = not yet reviewed by a native speaker; reviewed. */
+  status: "source" | "draft" | "reviewed";
+  reviewed_by: string[];
+  style_guide: string | null;
+}
+
+export function languageInfo(lang: Lang, dir = LOCALES_DIR): LanguageInfo {
+  try {
+    return JSON.parse(readFileSync(join(dir, lang, "language.json"), "utf8").replace(/^\uFEFF/, "")) as LanguageInfo;
+  } catch (e) {
+    if (lang === SOURCE_LANG) throw e;
+    return languageInfo(SOURCE_LANG, dir);
+  }
+}

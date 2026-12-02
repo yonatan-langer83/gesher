@@ -4,6 +4,8 @@ English | [עברית](CONNECTOR_GUIDE.he.md)
 
 A connector teaches the platform one vendor. It only translates between the vendor's API and simple tools. Safety (permissions, confirmation, loop protection) and languages are handled by the core, so you don't write them again.
 
+This guide is **stage 3** of the [onboarding protocol](ONBOARDING.md). Research and spec (`providers/<id>/knowledge.md` and `passport.json`) come first; the tests refuse a connector without them.
+
 ## 1. Claim the vendor
 
 Open an issue with the **New connector** template: API docs link, how it connects (local / cloud / bridge), and which devices you can test on.
@@ -59,8 +61,10 @@ tool.acme_get_status.title	מצב מכשיר Acme
 ## 5. Naming and the device directory
 
 - Device config types extend `DeviceNaming` (`id`, `name`, `aliases`, `site`, `room`).
-- Look devices up with `findDevice(devices, ref)`: it accepts id, name or alias and refuses ambiguous names.
-- Implement `devices()` on the connector so every device appears in `gesher_list_devices` with its `kind` (water_heater, plug, switch, light, ac, shutter, solar, …).
+- Look devices up with `findDevice(devices, ref)`: it accepts id, name, alias or "site / name", and refuses ambiguous names. Names only need to be unique within a site.
+- Implement `devices()` on the connector so every device appears in `gesher_list_devices` with its `kind` (from `DEVICE_KINDS` in `src/core/types.ts`).
+- In `devices()`, declare `capabilities`: which of your tools serve the shared tools. `status` (required), `power` (receives `on` and optional `minutes`), `climate` (receives `on`, `mode`, `target_temperature_c`, `fan_level`). Use the shared input names in your own tools, so the forwarding needs no translation.
+- Fill `tools`, `capabilities`, `kinds` and `sample_config` in `providers/<id>/passport.json`, then run `npm run docs:api`.
 
 ## 6. Rules
 

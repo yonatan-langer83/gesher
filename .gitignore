@@ -3,5 +3,5 @@ dist/
 config.json
 .env
 
-# real captures: compare, then copy into test/fixtures by hand
-test/fixtures/switcher/captured/
+# real captures: compare, then copy into providers/<id>/fixtures by hand
+providers/switcher/fixtures/captured/

@@ -1,0 +1,64 @@
+{
+  "id": "shelly",
+  "vendor": "Shelly",
+  "stage": "build",
+  "stages": {
+    "research": "2026-12-02",
+    "spec": "2026-12-02",
+    "build": "2026-12-02",
+    "verified": null,
+    "published": null
+  },
+  "kinds": [
+    "water_heater",
+    "switch",
+    "light"
+  ],
+  "capabilities": [
+    "status",
+    "power"
+  ],
+  "access": {
+    "type": "local",
+    "auth": "None on the local network (device password optional, not supported yet)",
+    "needs": [
+      "Gen2+ device on the same network"
+    ]
+  },
+  "api": {
+    "name": "Shelly Gen2 RPC",
+    "version": "Gen2",
+    "docs": "https://shelly-api-docs.shelly.cloud/gen2/",
+    "official": true,
+    "checked": "2026-12-02"
+  },
+  "tools": [
+    "shelly_list_devices",
+    "shelly_get_status",
+    "shelly_set_switch"
+  ],
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/rpc/Switch.GetStatus",
+      "fixture": null
+    },
+    {
+      "method": "GET",
+      "path": "/rpc/Switch.Set",
+      "fixture": null
+    }
+  ],
+  "devices_tested": [],
+  "sample_config": {
+    "devices": [
+      {
+        "id": "shelly-boiler",
+        "name": "Shelly Boiler",
+        "host": "192.0.2.5",
+        "role": "boiler"
+      }
+    ]
+  },
+  "review_every_days": 180
+}

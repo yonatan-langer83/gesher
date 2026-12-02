@@ -4,23 +4,27 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { registerAppResource, registerAppTool, RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { Translate } from "./core/i18n.js";
-import { decide, type PolicyRules } from "./core/policy.js";
-import { TranslatedError, type DirectoryEntry, type ToolDef } from "./core/types.js";
+import { languageInfo, type Translate } from "./core/i18n.js";
+import type { Runner } from "./core/runner.js";
+import { DEVICE_KINDS, type Capability, type DirectoryEntry } from "./core/types.js";
+import { allowedCapabilities, readStatus } from "./shared-tools.js";
 
 /**
  * The Gesher panel: one clean view of every device, as an MCP App (rendered by the AI client
- * in a sandboxed frame). It reads and switches devices ONLY through the normal Gesher tools,
- * so policy, confirmation, limits and the loop guard apply to clicks exactly as to the AI.
+ * in a sandboxed frame). It reads and switches devices ONLY through the shared Gesher tools
+ * (gesher_set_power …), so policy, confirmation, limits and the loop guard apply to clicks
+ * exactly as to the AI.
  */
 
 export const PANEL_URI = "ui://gesher/panel.html";
-const KINDS = ["water_heater", "ac", "switch", "plug", "light"];
+
+const AC_MODES = ["cool", "heat", "fan", "dry", "auto"];
 const LABELS = [
   "title", "refresh", "on", "off", "unknown", "turn_on", "turn_off", "confirm", "cancel", "minutes",
   "power", "current", "time_left", "room_temp", "target_temp", "mode", "error", "no_devices",
   "other_site", "other_room", "updated", "source.measured", "source.reported", "source.assumed",
   "source_hint.measured", "source_hint.reported", "source_hint.assumed",
+  "float", "float_hint", "fullscreen", "back_inline", "count_on", "count_off", "count_problem",
 ];
 
 export interface PanelDevice {
@@ -34,8 +38,10 @@ export interface PanelDevice {
   state_source?: string;
   details: Record<string, string | number>;
   error?: string;
-  /** Present when the user may switch it from the panel; the UI adds on (+ minutes). */
-  power?: { tool: string; args: Record<string, unknown>; needs_confirm: boolean };
+  /** Shared tools this user may use on it (power → gesher_set_power, …). */
+  can: Capability[];
+  /** Switching asks for confirmation first (policy "ask"). */
+  needs_confirm: boolean;
 }
 
 export interface PanelData {
@@ -47,9 +53,8 @@ export interface PanelData {
 }
 
 interface PanelDeps {
-  tools: ToolDef[];
   directory: DirectoryEntry[];
-  policy?: PolicyRules;
+  runner: Runner;
   t: Translate;
   language: string;
   now?: () => Date;
@@ -66,21 +71,17 @@ const DETAILS: [string, string][] = [
 ];
 
 export async function collectPanel(deps: PanelDeps): Promise<PanelData> {
-  const { tools, directory, policy, t, language } = deps;
-  const byName = new Map(tools.map((x) => [x.name, x]));
-  const allowed = (name: string) => {
-    const tool = byName.get(name);
-    return tool && decide(tool.name, tool.risk, policy) !== "deny" ? tool : undefined;
-  };
+  const { directory, runner, t, language } = deps;
   const labels: Record<string, string> = {};
   for (const k of LABELS) labels[k] = t(`panel.${k}`);
-  for (const k of KINDS) labels[`kind.${k}`] = t(`panel.kind.${k}`);
+  for (const k of DEVICE_KINDS) labels[`kind.${k}`] = t(`panel.kind.${k}`);
+  for (const m of AC_MODES) labels[`mode.${m}`] = t(`panel.mode.${m}`);
 
   const devices: PanelDevice[] = [];
   for (const d of directory) {
-    if (!d.panel) continue;
-    const statusTool = allowed(d.panel.status.tool);
-    if (!statusTool) continue; // what you can't read, you don't see
+    const can = allowedCapabilities(d, runner);
+    if (!can.includes("status")) continue; // what you can't read, you don't see
+    const power = d.capabilities?.power;
     const card: PanelDevice = {
       id: d.id,
       name: d.name ?? d.id,
@@ -89,36 +90,28 @@ export async function collectPanel(deps: PanelDeps): Promise<PanelData> {
       kind: d.kind,
       connector: d.connector,
       details: {},
+      can,
+      needs_confirm: power !== undefined && runner.decision(power.tool) === "ask",
     };
-    try {
-      let s = (await statusTool.run(d.panel.status.args)) as Record<string, unknown> | Record<string, unknown>[];
-      if (Array.isArray(s)) s = s.find((x) => x.id === d.panel!.status.pick) ?? {};
+    const o = await readStatus(d, runner, { loopGuard: false }); // refreshing is never a loop
+    if (o.kind === "ok") {
+      const s = o.data as Record<string, unknown>;
       const ac = s.ac as { on?: boolean; mode?: string; targetTemperature?: number } | undefined;
       const on = s.on ?? ac?.on;
       if (typeof on === "boolean") card.on = on;
       if (typeof s.state_source === "string") card.state_source = s.state_source;
-      const flat = { ...s, ...(ac && { mode: ac.mode, target_temperature_c: ac.targetTemperature }) };
+      const flat: Record<string, unknown> = { ...s, ...(ac && { mode: ac.mode, target_temperature_c: ac.targetTemperature }) };
       for (const [key] of DETAILS) {
-        const v = (flat as Record<string, unknown>)[key];
+        const v = flat[key];
         if ((typeof v === "number" && v !== 0) || (typeof v === "string" && v !== "")) card.details[key] = v;
       }
-    } catch (e) {
-      card.error = e instanceof TranslatedError ? t(e.key, e.params) : e instanceof Error ? e.message : String(e);
-    }
-    const powerTool = d.panel.power && allowed(d.panel.power.tool);
-    if (d.panel.power && powerTool) {
-      card.power = {
-        tool: d.panel.power.tool,
-        args: d.panel.power.args,
-        needs_confirm: decide(powerTool.name, powerTool.risk, policy) === "ask",
-      };
-    }
+    } else card.error = o.text;
     devices.push(card);
   }
   devices.sort((x, y) => `${x.site ?? "~"}|${x.room ?? "~"}|${x.name}`.localeCompare(`${y.site ?? "~"}|${y.room ?? "~"}|${y.name}`, "he"));
   return {
     language,
-    dir: language === "he" ? "rtl" : "ltr",
+    dir: languageInfo(language).dir,
     labels,
     devices,
     updated: (deps.now ?? (() => new Date()))().toISOString(),
@@ -184,6 +177,12 @@ export function registerPanel(server: McpServer, deps: PanelDeps): void {
         structuredContent: data as unknown as Record<string, unknown>,
       };
     },
+  );
+  // A ready-made request in the client's prompt menu (e.g. "/" in Claude), so opening the panel is one click.
+  server.registerPrompt(
+    "panel",
+    { title, description: deps.t("prompt.panel.description") },
+    () => ({ messages: [{ role: "user", content: { type: "text", text: deps.t("prompt.panel.text") } }] }),
   );
   registerAppResource(server, title, PANEL_URI, { description: "Gesher device panel" }, async () => ({
     contents: [{ uri: PANEL_URI, mimeType: RESOURCE_MIME_TYPE, text: panelHtml() }],

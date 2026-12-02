@@ -1,0 +1,11 @@
+{
+  "code": "en",
+  "name": "English",
+  "native_name": "English",
+  "dir": "ltr",
+  "status": "source",
+  "reviewed_by": [
+    "Yonatan Langer"
+  ],
+  "style_guide": null
+}

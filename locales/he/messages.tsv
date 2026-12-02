@@ -20,7 +20,7 @@ error.schedule_not_deleted	ה־Switcher לא אישר את מחיקת התזמו
 error.ac_no_remote	אין פרופיל שלט ל־"{device}". יש להוסיף "remoteId" (למשל ELEC7014) להגדרות שלו.
 error.ac_power_required	יש לציין אם המזגן צריך להיות דלוק או כבוי עם השינוי הזה: הבקר שולח את כל המצב באינפרא־אדום ולא רואה את המצב האמיתי של המזגן, ולכן שינוי בלי הדלקה או כיבוי עלול להדליק או לכבות אותו.
 error.nothing_to_change	אין מה לשנות: יש לציין הדלקה או כיבוי ואת ההגדרות.
-error.device_ambiguous	"{device}" מתאים לכמה מכשירים: {matches}. יש לציין איזה מהם (לפי המזהה, או עם האתר והחדר).
+error.device_ambiguous	"{device}" מתאים לכמה מכשירים: {matches}. יש לציין באיזה מקום, למשל "{example}".
 error.generic	שגיאה: {message}
 
 # Tool titles (shown to people in the AI app)
@@ -55,7 +55,7 @@ panel.power	הספק
 panel.current	זרם
 panel.time_left	זמן שנותר
 panel.room_temp	בחדר
-panel.target_temp	מכוון ל־
+panel.target_temp	יעד
 panel.mode	מצב עבודה
 panel.error	בעיה
 panel.no_devices	עדיין אין מכשירים. יש להוסיף אותם ל־config.json ולרענן.
@@ -74,3 +74,28 @@ panel.kind.switch	מפסק
 panel.kind.plug	שקע
 panel.kind.light	תאורה
 panel.summary	מוצגים {count} מכשירים בלוח של Gesher.
+tool.gesher_get_status.title	מצב מכשיר (כל מותג)
+tool.gesher_set_power.title	הפעלה או כיבוי של מכשיר (כל מותג)
+tool.gesher_set_climate.title	שינוי הגדרות מזגן (כל מותג)
+error.not_allowed	הפעולה "{action}" אסורה לפי המדיניות של Gesher.
+error.capability_missing	"{device}" לא תומך בפעולה הזו ({capability}), או שהיא אסורה.
+error.invalid_input	קלט לא תקין עבור {tool}: {details}
+panel.kind.heater	תנור
+panel.kind.shutter	תריס
+panel.kind.solar	מערכת סולארית
+panel.kind.pump	משאבה
+panel.kind.other	מכשיר
+panel.float	חלון צף
+panel.float_hint	הלוח נשאר בחלון קטן בזמן השיחה
+panel.fullscreen	מסך מלא
+panel.back_inline	חזרה לשיחה
+panel.count_on	פועלים
+panel.count_off	כבויים
+panel.count_problem	עם בעיה
+prompt.panel.description	פתיחת לוח המכשירים
+prompt.panel.text	לפתוח את הלוח של Gesher ‏(gesher_panel).
+panel.mode.cool	קירור
+panel.mode.heat	חימום
+panel.mode.fan	מאוורר
+panel.mode.dry	ייבוש
+panel.mode.auto	אוטומטי
