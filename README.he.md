@@ -111,13 +111,16 @@ Shelly ו־Switcher נשלטים ברשת המקומית, ולכן השרת צר
 | `switcher_list_devices` | read | מכשירי Switcher המוגדרים |
 | `switcher_get_status` | read | מצב, ואט, אמפר, זמן שנותר |
 | `switcher_set_power` | write | הפעלה עם הטיימר של Switcher, או כיבוי |
+| `switcher_list_schedules` | read | התזמונים השמורים במכשיר |
+| `switcher_create_schedule` | write | שמירת תזמון במכשיר: פעם אחת ("מחר ב־06:00 ל־45 דקות") או בימים קבועים. פועל גם כש־Gesher כבוי |
+| `switcher_delete_schedule` | write | מחיקת תזמון שמור |
 
 ---
 
 ## מפת דרכים
 
 1. **v0.1:** Shelly, Sensibo, SolarEdge ומסלול הבטיחות ✅
-2. **v0.2:** Switcher, אנגלית ועברית ✅ · v0.2.1: בדיקה ראשונה על מכשיר אמיתי, מדריך ל־Windows, ואפשר לוותר על שם המכשיר כשמוגדר רק מכשיר אחד
+2. **v0.2:** Switcher, אנגלית ועברית ✅ · v0.2.1: בדיקה ראשונה על מכשיר אמיתי, מדריך ל־Windows, ואפשר לוותר על שם המכשיר כשמוגדר רק מכשיר אחד · v0.2.2: תזמונים ל־Switcher
 3. **v0.3:** CoolAutomation, תרחיש מוכן לחימום הדוד מעודף סולארי, חיבור מרחוק (Streamable HTTP) עם הזדהות, Somfy, Enphase
 4. **v0.4:** מחברים בדרגת critical (PalGate, מנעולים, אזעקות) עם אישור חובה ויומן פעולות
 5. **גרסה מנוהלת:** למי שלא רוצה להריץ שרת. ניהול מפתחות, כמה אתרים, ממשק WhatsApp

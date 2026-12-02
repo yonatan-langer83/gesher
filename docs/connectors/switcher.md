@@ -45,6 +45,11 @@ Give the device a fixed IP in your router, so it doesn't change.
 | `switcher_list_devices` | read | Configured devices and role |
 | `switcher_get_status` | read | On/off, watts, amps, time left, auto-shutdown setting |
 | `switcher_set_power` | write | On (with auto-off minutes) or off |
+| `switcher_list_schedules` | read | Schedules stored on the device |
+| `switcher_create_schedule` | write | Store a schedule: `start` (HH:MM, device time) + `duration_minutes`, once or on `days`; the boiler limit applies |
+| `switcher_delete_schedule` | write | Delete a schedule by id |
+
+Schedules live **on the Switcher itself**: they run even if this server, the bridge or the internet is down. A device has a limited number of schedule slots (about 8).
 
 ---
 

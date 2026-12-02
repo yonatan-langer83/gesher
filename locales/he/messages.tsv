@@ -14,6 +14,7 @@ safety.ac_range	טמפרטורת היעד {temp}°C מחוץ לטווח המות
 error.unknown_device	המכשיר "{device}" לא מוכר. מכשירים מוגדרים: {known}.
 error.device_required	מוגדרים כמה מכשירים. יש לבחור אחד מהם: {known}.
 error.unknown_device_lookup	המכשיר "{device}" לא מוכר. אפשר לראות את המכשירים הזמינים עם {tool}.
+error.duration_too_long	תזמון יכול להימשך עד {max} דקות.
 error.generic	שגיאה: {message}
 
 # Tool titles (shown to people in the AI app)
@@ -27,3 +28,6 @@ tool.solaredge_overview.title	סיכום הייצור הסולארי
 tool.switcher_list_devices.title	הצגת מכשירי Switcher
 tool.switcher_get_status.title	מצב מכשיר Switcher
 tool.switcher_set_power.title	הפעלה וכיבוי של מכשיר Switcher
+tool.switcher_list_schedules.title	הצגת התזמונים של Switcher
+tool.switcher_create_schedule.title	יצירת תזמון ל־Switcher
+tool.switcher_delete_schedule.title	מחיקת תזמון של Switcher

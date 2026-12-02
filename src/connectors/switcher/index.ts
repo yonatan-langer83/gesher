@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { getJson } from "../../core/http.js";
-import { checkBoilerMinutes, findDevice, type ConnectorFactory, type ToolDef } from "../../core/types.js";
+import { checkBoilerMinutes, findDevice, UserError, type ConnectorFactory, type ToolDef } from "../../core/types.js";
 
 /**
  * Switcher (Israeli brand): water heater (dud shemesh) switches, plugs, Touch.
@@ -16,6 +16,17 @@ import { checkBoilerMinutes, findDevice, type ConnectorFactory, type ToolDef } f
  * Device id / IP / login key: discover them with the aioswitcher discovery tool
  * (see docs/connectors/switcher.md).
  */
+
+/** Weekday names as the bridge expects them. */
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** "06:00" + 45 minutes -> "06:45" (wraps past midnight). */
+export function addMinutes(hhmm: string, minutes: number): string {
+  const [h, m] = hhmm.split(":").map(Number) as [number, number];
+  const total = (((h * 60 + m + minutes) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+}
 
 /** Bridge device types for relay-style devices (switcher_webapi v2+). */
 const TYPES = ["mini", "plug", "touch", "v2esp", "v2qual", "v4"] as const;
@@ -105,6 +116,73 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
             ...(on && minutes ? { body: JSON.stringify({ minutes }) } : {}),
           });
           return { ...(await status(d)), auto_off_minutes: on ? minutes ?? null : null };
+        },
+      },
+      {
+        name: "switcher_list_schedules",
+        description:
+          "List the schedules stored on a Switcher device (they run on the device itself, even when this server is off): " +
+          "id, start and end time (device local time), days (empty = one time), recurring.",
+        risk: "read",
+        input: { device: z.string().optional().describe("Device id. May be omitted when only one device is configured.") },
+        run: async (a) => {
+          const d = findDevice(devices, a.device as string | undefined);
+          const list = (await getJson(ctx.fetch, url("get_schedules", d))) as Record<string, unknown>[];
+          return list.map((s) => ({
+            schedule_id: s.schedule_id,
+            start_time: s.start_time,
+            end_time: s.end_time,
+            duration: s.duration ?? null,
+            days: s.days ?? [],
+            recurring: s.recurring ?? false,
+          }));
+        },
+      },
+      {
+        name: "switcher_create_schedule",
+        description:
+          "Store a schedule on the Switcher device: switch on at `start` (HH:MM, device local time) for `duration_minutes`. " +
+          "Without `days` it runs once, at the next time `start` comes (e.g. tomorrow 06:00). With `days` it repeats on those weekdays. " +
+          "A device has a limited number of schedule slots (about 8).",
+        risk: "write",
+        input: {
+          device: z.string().optional().describe("Device id. May be omitted when only one device is configured."),
+          start: z.string().regex(HHMM).describe("Start time, 24h HH:MM, e.g. 06:00"),
+          duration_minutes: z.number().int().positive().describe("How long to stay on"),
+          days: z.array(z.enum(DAYS)).optional().describe("Repeat on these weekdays; omit for one time"),
+        },
+        run: async (a) => {
+          const d = findDevice(devices, a.device as string | undefined);
+          let minutes = a.duration_minutes as number;
+          if (d.role === "boiler") minutes = checkBoilerMinutes(ctx.limits, minutes);
+          if (minutes >= 1440) throw new UserError("error.duration_too_long", { max: 1439 });
+          const start = a.start as string;
+          const stop = addMinutes(start, minutes);
+          const days = (a.days as string[] | undefined) ?? [];
+          const res = await getJson(ctx.fetch, url("create_schedule", d), {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ start, stop, days }),
+          });
+          return { device: d.id, start, stop, duration_minutes: minutes, days, one_time: days.length === 0, result: res };
+        },
+      },
+      {
+        name: "switcher_delete_schedule",
+        description: "Delete a schedule from the Switcher device, by its id from switcher_list_schedules.",
+        risk: "write",
+        input: {
+          device: z.string().optional().describe("Device id. May be omitted when only one device is configured."),
+          schedule_id: z.string().describe("Schedule id from switcher_list_schedules"),
+        },
+        run: async (a) => {
+          const d = findDevice(devices, a.device as string | undefined);
+          const res = await getJson(ctx.fetch, url("delete_schedule", d), {
+            method: "DELETE",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ schedule: a.schedule_id }),
+          });
+          return { device: d.id, deleted: a.schedule_id, result: res };
         },
       },
     ],

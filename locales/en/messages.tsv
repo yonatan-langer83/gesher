@@ -13,6 +13,7 @@ safety.ac_range	The target temperature {temp}°C is outside the allowed range ({
 error.unknown_device	Unknown device "{device}". Configured devices: {known}.
 error.device_required	Several devices are configured. Choose one: {known}.
 error.unknown_device_lookup	Unknown device "{device}". Use {tool} to see the available devices.
+error.duration_too_long	A schedule can last at most {max} minutes.
 error.generic	Error: {message}
 
 # Tool titles (shown to people in the AI app)
@@ -26,3 +27,6 @@ tool.solaredge_overview.title	Solar production summary
 tool.switcher_list_devices.title	List Switcher devices
 tool.switcher_get_status.title	Switcher device status
 tool.switcher_set_power.title	Switch a Switcher device on or off
+tool.switcher_list_schedules.title	List Switcher schedules
+tool.switcher_create_schedule.title	Create a Switcher schedule
+tool.switcher_delete_schedule.title	Delete a Switcher schedule

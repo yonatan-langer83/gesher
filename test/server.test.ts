@@ -14,7 +14,7 @@ function fakeFetch() {
   const calls: string[] = [];
   const impl = (async (input: string | URL, init?: RequestInit) => {
     const url = String(input);
-    calls.push(`${init?.method ?? "GET"} ${url}`);
+    calls.push(`${init?.method ?? "GET"} ${url}${init?.body ? " " + String(init.body) : ""}`);
     let body: unknown = {};
     if (url.includes("Switch.GetStatus")) body = { output: true, apower: 2950.4, voltage: 231.2, aenergy: { total: 1234 } };
     if (url.includes("Switch.Set")) body = { was_on: false };
@@ -25,6 +25,9 @@ function fakeFetch() {
     if (url.includes("/acStates")) body = { status: "success" };
     if (url.includes("/switcher/get_state")) body = { state: "ON", power_consumption: 2800, electric_current: 12.1, time_left: "00:44:59", auto_shutdown: "03:00:00" };
     if (url.includes("/switcher/turn_")) body = { successful: true };
+    if (url.includes("/switcher/get_schedules"))
+      body = [{ schedule_id: "0", recurring: true, days: ["SUNDAY", "MONDAY"], start_time: "06:00", end_time: "06:45", duration: "0:45:00", display: "x" }];
+    if (url.includes("/switcher/create_schedule") || url.includes("/switcher/delete_schedule")) body = { successful: true };
     return new Response(JSON.stringify(body), { status: 200 });
   }) as typeof fetch;
   return { impl, calls };
@@ -82,7 +85,8 @@ test("all tools are listed", async () => {
   assert.deepEqual(names, [
     "sensibo_list_acs", "sensibo_set_ac", "shelly_get_status", "shelly_list_devices",
     "shelly_set_switch", "solaredge_overview", "solaredge_power_now",
-    "switcher_get_status", "switcher_list_devices", "switcher_set_power",
+    "switcher_create_schedule", "switcher_delete_schedule", "switcher_get_status",
+    "switcher_list_devices", "switcher_list_schedules", "switcher_set_power",
   ]);
 });
 
@@ -200,4 +204,34 @@ test("device is required when several are configured, with a translated message"
   assert.equal(r.isError, true);
   assert.equal(r.text, "מוגדרים כמה מכשירים. יש לבחור אחד מהם: boiler, lights.");
   assert.equal(calls.length, 0);
+});
+
+test("switcher schedules: list, one-time create (tomorrow 06:00), repeating, midnight wrap, delete", async () => {
+  const { call, calls } = await connect(config);
+  const list = JSON.parse((await call("switcher_list_schedules", {})).text);
+  assert.deepEqual(list[0], { schedule_id: "0", start_time: "06:00", end_time: "06:45", duration: "0:45:00", days: ["SUNDAY", "MONDAY"], recurring: true });
+
+  const ask = await call("switcher_create_schedule", { start: "06:00", duration_minutes: 45 });
+  assert.match(ask.text, /Confirmation needed/);
+  assert.equal(calls.some((c) => c.includes("create_schedule")), false);
+
+  const once = JSON.parse((await call("switcher_create_schedule", { start: "06:00", duration_minutes: 45, confirm: true })).text);
+  assert.equal(once.one_time, true);
+  assert.ok(calls.some((c) => c.startsWith("POST http://192.168.1.10:8000/switcher/create_schedule?type=touch") && c.endsWith(' {"start":"06:00","stop":"06:45","days":[]}')));
+
+  await call("switcher_create_schedule", { start: "23:30", duration_minutes: 60, days: ["Friday"], confirm: true });
+  assert.ok(calls.some((c) => c.endsWith(' {"start":"23:30","stop":"00:30","days":["Friday"]}')));
+
+  await call("switcher_delete_schedule", { schedule_id: "0", confirm: true });
+  assert.ok(calls.some((c) => c.startsWith("DELETE http://192.168.1.10:8000/switcher/delete_schedule") && c.endsWith(' {"schedule":"0"}')));
+});
+
+test("switcher schedules: boiler limit applies, invalid time is rejected before any device call", async () => {
+  const { call, calls } = await connect(config);
+  const tooLong = await call("switcher_create_schedule", { start: "06:00", duration_minutes: 120, confirm: true });
+  assert.equal(tooLong.isError, true);
+  assert.match(tooLong.text, /Safety limit/);
+  const bad = await call("switcher_create_schedule", { start: "6am", duration_minutes: 30, confirm: true });
+  assert.equal(bad.isError, true);
+  assert.equal(calls.some((c) => c.includes("create_schedule")), false);
 });
