@@ -313,3 +313,22 @@ test("switcher: default duration — boiler turns on for 45 minutes unless told 
   assert.equal(bad.isError, true);
   assert.equal(calls.some((c) => c.includes("create_schedule")), false);
 });
+
+test("switcher one-time cleanup never deletes a reused id: schedule deleted in the app, slot reused by a weekly one", async () => {
+  const { call, device, clock } = await connect(config);
+  const once = JSON.parse((await call("switcher_create_schedule", { start: "06:00", duration_minutes: 30, confirm: true })).text);
+  const id = once.schedule_id as string;
+
+  // The user deletes it in the Switcher app, then creates a weekly 07:00 schedule that gets the same id.
+  device.schedules = device.schedules.filter((x) => x.schedule_id !== id);
+  device.schedules.push({ schedule_id: id, recurring: true, days: ["THURSDAY", "FRIDAY"], start_time: "07:00", end_time: "07:20", duration: "", display: "" });
+
+  // After the original time has passed, Gesher must leave the user's weekly schedule alone.
+  clock.now = new Date(2026, 11, 3, 6, 45);
+  await call("switcher_get_status", {});
+  assert.ok(device.schedules.some((x) => x.schedule_id === id && x.start_time === "07:00"));
+
+  // And the stale note is gone, so it can never match later.
+  const listed = JSON.parse((await call("switcher_list_schedules", {})).text) as { schedule_id: string; one_time: boolean }[];
+  assert.equal(listed.find((x) => x.schedule_id === id)!.one_time, false);
+});

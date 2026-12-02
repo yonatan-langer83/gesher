@@ -141,6 +141,12 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
   }
 
   // ---- one-time cleanup: a small JSON file in the data directory ----------
+  const isSame = (x: { schedule_id: string; start_time: string; end_time: string; days: string[] }, p: PendingOneTime) =>
+    x.schedule_id === p.scheduleId &&
+    x.start_time === p.start &&
+    x.end_time === p.stop &&
+    x.days.map((d) => d.toUpperCase()).includes(p.day.toUpperCase());
+
   const pendingFile = join(ctx.dataDir, "switcher-one-time.json");
   const readPending = (): PendingOneTime[] => {
     try {
@@ -168,12 +174,21 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
       }
       try {
         const list = await listSchedules(d);
-        if (list.some((x) => x.schedule_id === p.scheduleId)) await deleteSchedule(d, p.scheduleId);
+        // Delete only the schedule Gesher created: same id AND same times AND same day.
+        // Ids are reused by the device, e.g. after a schedule was deleted in the Switcher app.
+        if (list.some((x) => isSame(x, p))) await deleteSchedule(d, p.scheduleId);
       } catch {
         keep.push(p);
       }
     }
     writePending(keep);
+  };
+
+  /** Forget notes whose schedule is no longer on the device (deleted in the app, or replaced). */
+  const forgetMissing = (d: SwitcherDevice, list: Awaited<ReturnType<typeof listSchedules>>) => {
+    const pending = readPending();
+    const kept = pending.filter((p) => p.device !== d.id || list.some((x) => isSame(x, p)));
+    if (kept.length !== pending.length) writePending(kept);
   };
 
   /** While this process runs, also clean up right after a one-time schedule ends. */
@@ -250,8 +265,10 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
       input: { device: z.string().optional().describe("Device id. May be omitted when only one device is configured.") },
       run: async (a) => {
         const d = findDevice(devices, a.device as string | undefined);
-        const once = new Set(readPending().filter((p) => p.device === d.id).map((p) => p.scheduleId));
-        return (await listSchedules(d)).map((x) => ({ ...x, one_time: once.has(x.schedule_id) || !x.recurring }));
+        const list = await listSchedules(d);
+        forgetMissing(d, list);
+        const pending = readPending().filter((p) => p.device === d.id);
+        return list.map((x) => ({ ...x, one_time: !x.recurring || pending.some((p) => isSame(x, p)) }));
       },
     },
     {
@@ -294,6 +311,7 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
           after.find((x) => !before.has(x.schedule_id) && x.start_time === start && x.end_time === stop) ??
           after.find((x) => x.start_time === start && x.end_time === stop);
         if (!saved) throw new UserError("error.schedule_not_confirmed", { start, stop });
+        forgetMissing(d, after);
 
         if (repeatDays.length > 0) {
           return { device: d.id, ...saved, duration_minutes: minutes, repeats: repeatDays };
