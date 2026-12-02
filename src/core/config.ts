@@ -3,6 +3,8 @@ import { DEFAULT_LIMITS, type Limits } from "./types.js";
 import type { PolicyRules } from "./policy.js";
 
 export interface AppConfig {
+  /** Language for messages people read: "en" (default) or "he". */
+  language?: string;
   limits?: Partial<Limits>;
   policy?: PolicyRules;
   /** One section per connector id. A connector is enabled only if its section exists. */

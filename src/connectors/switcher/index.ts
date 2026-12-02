@@ -1,0 +1,112 @@
+import { z } from "zod";
+import { getJson } from "../../core/http.js";
+import { checkBoilerMinutes, findDevice, type ConnectorFactory, type ToolDef } from "../../core/types.js";
+
+/**
+ * Switcher (Israeli brand): water heater (dud shemesh) switches, plugs, Touch.
+ *
+ * Switcher devices speak a local, community-documented protocol. Instead of
+ * re-implementing it, this connector talks to the maintained community bridge
+ * `switcher_webapi` (TomerFi, built on aioswitcher), which runs next to the
+ * devices on the local network:
+ *
+ *   docker run -d -p 8000:8000 --name switcher_webapi tomerfi/switcher_webapi:latest
+ *
+ * Bridge docs: https://switcher-webapi.figenblat.com
+ * Device id / IP / login key: discover them with the aioswitcher discovery tool
+ * (see docs/connectors/switcher.md).
+ */
+
+/** Bridge device types for relay-style devices (switcher_webapi v2+). */
+const TYPES = ["mini", "plug", "touch", "v2esp", "v2qual", "v4"] as const;
+
+export interface SwitcherDevice {
+  /** Your own short id, e.g. "boiler". */
+  id: string;
+  name: string;
+  /** Device model as the bridge names it. */
+  type: (typeof TYPES)[number];
+  /** Switcher device id (6 hex characters). */
+  deviceId: string;
+  ip: string;
+  /** Login key, only needed by some models (default "00"). */
+  key?: string;
+  /** "boiler" enables the max-runtime safety limit. */
+  role?: "boiler" | "plug" | "other";
+}
+
+export interface SwitcherConfig {
+  /** URL of the switcher_webapi bridge, e.g. http://192.168.1.10:8000 */
+  bridgeUrl: string;
+  devices: SwitcherDevice[];
+}
+
+export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) => {
+  const devices = config.devices ?? [];
+  const base = config.bridgeUrl.replace(/\/$/, "");
+
+  const url = (endpoint: string, d: SwitcherDevice) => {
+    const q = new URLSearchParams({ type: d.type, id: d.deviceId, ip: d.ip });
+    if (d.key) q.set("key", d.key);
+    return `${base}/switcher/${endpoint}?${q}`;
+  };
+
+  const status = async (d: SwitcherDevice) => {
+    const s = (await getJson(ctx.fetch, url("get_state", d))) as Record<string, unknown>;
+    return {
+      device: d.id,
+      name: d.name,
+      on: s.state === "ON",
+      power_w: s.power_consumption ?? null,
+      current_a: s.electric_current ?? null,
+      time_left: s.time_left ?? null,
+      auto_shutdown: s.auto_shutdown ?? null,
+    };
+  };
+
+  return {
+    id: "switcher",
+    vendor: "Switcher",
+    tools: (): ToolDef[] => [
+      {
+        name: "switcher_list_devices",
+        description: "List the configured Switcher devices (water heater switches, plugs) with their role.",
+        risk: "read",
+        input: {},
+        run: async () => devices.map(({ id, name, role }) => ({ id, name, role: role ?? "other" })),
+      },
+      {
+        name: "switcher_get_status",
+        description:
+          "Read a Switcher device: on/off, live power (W), current (A), time left until auto-off and the auto-shutdown setting.",
+        risk: "read",
+        input: { device: z.string().describe("Device id from switcher_list_devices") },
+        run: async (a) => status(findDevice(devices, a.device as string)),
+      },
+      {
+        name: "switcher_set_power",
+        description:
+          "Turn a Switcher device on or off. For boilers, the device switches itself off after `minutes` " +
+          "(Switcher's own timer); if omitted, the configured maximum is used.",
+        risk: "write",
+        input: {
+          device: z.string(),
+          on: z.boolean(),
+          minutes: z.number().int().positive().optional().describe("Auto-off after N minutes"),
+        },
+        run: async (a) => {
+          const d = findDevice(devices, a.device as string);
+          const on = a.on as boolean;
+          let minutes = a.minutes as number | undefined;
+          if (on && d.role === "boiler") minutes = checkBoilerMinutes(ctx.limits, minutes);
+          await getJson(ctx.fetch, url(on ? "turn_on" : "turn_off", d), {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            ...(on && minutes ? { body: JSON.stringify({ minutes }) } : {}),
+          });
+          return { ...(await status(d)), auto_off_minutes: on ? minutes ?? null : null };
+        },
+      },
+    ],
+  };
+};

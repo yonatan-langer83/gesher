@@ -1,0 +1,28 @@
+# il-home-mcp messages: Hebrew (עברית).
+# Format: key<TAB>text. {name} = placeholder, keep it unchanged. See docs/I18N.md and docs/STYLE-he.md.
+# Gender-neutral: action nouns for titles, "יש ל…" for instructions. Terms: GLOSSARY.md.
+# Status: AI-assisted, not yet reviewed by a native speaker (see ATTRIBUTION.md).
+
+# Safety pipeline
+confirm.needed	נדרש אישור לפני: {action} ({args}). יש לבקש אישור מפורש, ולאחריו לקרוא לכלי שוב עם confirm: true.
+loop.blocked	הפעולה נחסמה: {tool} נקרא 3 פעמים עם אותם ערכים בתוך דקה. יש לעצור ולבדוק לפני שממשיכים.
+safety.refused	מגבלת בטיחות: {message}
+safety.boiler_max	זמן הפעלה של {minutes} דקות לדוד חורג מהמגבלה של {max} דקות.
+safety.ac_range	טמפרטורת היעד {temp}°C מחוץ לטווח המותר ({min}–{max}°C).
+
+# Errors
+error.unknown_device	המכשיר "{device}" לא מוכר. מכשירים מוגדרים: {known}.
+error.unknown_device_lookup	המכשיר "{device}" לא מוכר. אפשר לראות את המכשירים הזמינים עם {tool}.
+error.generic	שגיאה: {message}
+
+# Tool titles (shown to people in the AI app)
+tool.shelly_list_devices.title	הצגת ממסרי Shelly
+tool.shelly_get_status.title	מצב ממסר Shelly
+tool.shelly_set_switch.title	הפעלה וכיבוי של ממסר Shelly
+tool.sensibo_list_acs.title	הצגת המזגנים
+tool.sensibo_set_ac.title	שינוי הגדרות מזגן
+tool.solaredge_power_now.title	זרימת החשמל הסולארי כעת
+tool.solaredge_overview.title	סיכום הייצור הסולארי
+tool.switcher_list_devices.title	הצגת מכשירי Switcher
+tool.switcher_get_status.title	מצב מכשיר Switcher
+tool.switcher_set_power.title	הפעלה וכיבוי של מכשיר Switcher

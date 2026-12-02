@@ -1,4 +1,5 @@
 import type { ZodRawShape } from "zod";
+import type { Params, Translate } from "./i18n.js";
 
 /**
  * How dangerous a tool is. Drives the default permission:
@@ -10,11 +11,15 @@ export type Risk = "read" | "write" | "critical";
 
 export type Decision = "allow" | "ask" | "deny";
 
-/** One action an AI model can take. Every connector exposes a list of these. */
+/**
+ * One action an AI model can take. Every connector exposes a list of these.
+ * The human-readable title is NOT here: it lives in locales/<lang>/messages.tsv
+ * under `tool.<name>.title`, so every language has one home.
+ */
 export interface ToolDef {
   /** Unique, snake_case, prefixed with the connector id, e.g. `shelly_set_switch`. */
   name: string;
-  title: string;
+  /** For the AI model. English, precise, with units. */
   description: string;
   risk: Risk;
   input: ZodRawShape;
@@ -37,11 +42,13 @@ export interface ConnectorContext {
   limits: Limits;
   /** Injected so tests can mock the network. */
   fetch: typeof fetch;
+  /** Translate a message key into the configured language. */
+  t: Translate;
 }
 
 /** Hard physical safety limits. The AI can never go beyond these. */
 export interface Limits {
-  /** Maximum minutes a boiler / heavy load relay may be switched on in one command. */
+  /** Maximum minutes a boiler / heavy load may be switched on in one command. */
   boilerMaxMinutes: number;
   acMinTempC: number;
   acMaxTempC: number;
@@ -53,5 +60,34 @@ export const DEFAULT_LIMITS: Limits = {
   acMaxTempC: 30,
 };
 
-/** Error shown to the model as a normal message, not a crash. */
-export class SafetyError extends Error {}
+/** An error that carries a message key; translated when shown. */
+export class TranslatedError extends Error {
+  constructor(
+    readonly key: string,
+    readonly params: Params = {},
+  ) {
+    super(key);
+  }
+}
+
+/** A refused action: a safety limit was hit. */
+export class SafetyError extends TranslatedError {}
+
+/** A normal, expected error (unknown device, ...). */
+export class UserError extends TranslatedError {}
+
+/** Shared helper: find a configured device by id or throw a translated error. */
+export function findDevice<D extends { id: string }>(devices: D[], id: string): D {
+  const d = devices.find((x) => x.id === id);
+  if (!d) throw new UserError("error.unknown_device", { device: id, known: devices.map((x) => x.id).join(", ") });
+  return d;
+}
+
+/** Shared boiler / heavy-load rule used by every relay connector. */
+export function checkBoilerMinutes(limits: Limits, minutes: number | undefined): number {
+  const m = minutes ?? limits.boilerMaxMinutes;
+  if (m > limits.boilerMaxMinutes) {
+    throw new SafetyError("safety.boiler_max", { minutes: m, max: limits.boilerMaxMinutes });
+  }
+  return m;
+}

@@ -24,7 +24,6 @@ export const createSolarEdge: ConnectorFactory<SolarEdgeConfig> = (config, ctx) 
     tools: (): ToolDef[] => [
       {
         name: "solaredge_power_now",
-        title: "Current solar power flow",
         description:
           "Live power flow of the site: solar production (PV), house consumption (LOAD), grid import/export " +
           "and battery, in kW. Use this to decide when there is surplus solar (e.g. to heat the boiler).",
@@ -50,7 +49,6 @@ export const createSolarEdge: ConnectorFactory<SolarEdgeConfig> = (config, ctx) 
       },
       {
         name: "solaredge_overview",
-        title: "Solar production overview",
         description: "Energy produced today, this month, this year and lifetime, plus current power.",
         risk: "read",
         input: {},

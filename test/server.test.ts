@@ -20,6 +20,8 @@ function fakeFetch() {
     if (url.includes("/users/me/pods"))
       body = { result: [{ id: "ab12", room: { name: "Living room" }, acState: { on: false, mode: "cool", targetTemperature: 24, temperatureUnit: "C", fanLevel: "auto" }, measurements: { temperature: 28.5, humidity: 60 } }] };
     if (url.includes("/acStates")) body = { status: "success" };
+    if (url.includes("/switcher/get_state")) body = { state: "ON", power_consumption: 2800, electric_current: 12.1, time_left: "00:44:59", auto_shutdown: "03:00:00" };
+    if (url.includes("/switcher/turn_")) body = { successful: true };
     return new Response(JSON.stringify(body), { status: 200 });
   }) as typeof fetch;
   return { impl, calls };
@@ -31,6 +33,10 @@ const config: AppConfig = {
     shelly: { devices: [{ id: "boiler", name: "Dud shemesh", host: "192.168.1.50", role: "boiler" }] },
     sensibo: { apiKey: "SECRET" },
     solaredge: { apiKey: "SECRET", siteId: "123" },
+    switcher: {
+      bridgeUrl: "http://192.168.1.10:8000/",
+      devices: [{ id: "dud", name: "Dud shemesh", type: "touch", deviceId: "a1b2c3", ip: "192.168.1.60", role: "boiler" }],
+    },
   },
 };
 
@@ -73,6 +79,7 @@ test("all tools are listed", async () => {
   assert.deepEqual(names, [
     "sensibo_list_acs", "sensibo_set_ac", "shelly_get_status", "shelly_list_devices",
     "shelly_set_switch", "solaredge_overview", "solaredge_power_now",
+    "switcher_get_status", "switcher_list_devices", "switcher_set_power",
   ]);
 });
 
@@ -126,4 +133,34 @@ test("denied tools are hidden; API keys never appear in errors", async () => {
   const r = (await c.callTool({ name: "solaredge_overview", arguments: {} })) as { content: { text: string }[] };
   assert.doesNotMatch(r.content[0]!.text, /SECRET/);
   assert.match(r.content[0]!.text, /api_key=\*\*\*/);
+});
+
+test("switcher: status via the bridge, turn on with minutes in the body", async () => {
+  const { call, calls } = await connect(config);
+  const st = JSON.parse((await call("switcher_get_status", { device: "dud" })).text);
+  assert.equal(st.on, true);
+  assert.equal(st.power_w, 2800);
+  assert.ok(calls.some((c) => c === "GET http://192.168.1.10:8000/switcher/get_state?type=touch&id=a1b2c3&ip=192.168.1.60"));
+  const r = await call("switcher_set_power", { device: "dud", on: true, minutes: 45, confirm: true });
+  assert.equal(r.isError, false);
+  assert.ok(calls.some((c) => c.startsWith("POST http://192.168.1.10:8000/switcher/turn_on?type=touch")));
+});
+
+test("switcher: boiler limit applies here too", async () => {
+  const { call, calls } = await connect(config);
+  const r = await call("switcher_set_power", { device: "dud", on: true, minutes: 300, confirm: true });
+  assert.equal(r.isError, true);
+  assert.equal(calls.some((c) => c.includes("turn_on")), false);
+});
+
+test("hebrew: titles, confirmations, safety and errors come from the Hebrew catalog", async () => {
+  const { client, call } = await connect({ ...config, language: "he" });
+  const tools = (await client.listTools()).tools;
+  assert.equal(tools.find((t) => t.name === "switcher_set_power")!.title, "הפעלה וכיבוי של מכשיר Switcher");
+  assert.match((await call("shelly_set_switch", { device: "boiler", on: true })).text, /^נדרש אישור לפני: הפעלה וכיבוי של ממסר Shelly/);
+  assert.equal(
+    (await call("shelly_set_switch", { device: "boiler", on: true, minutes: 240, confirm: true })).text,
+    "מגבלת בטיחות: זמן הפעלה של 240 דקות לדוד חורג מהמגבלה של 60 דקות.",
+  );
+  assert.match((await call("shelly_get_status", { device: "nope" })).text, /^המכשיר "nope" לא מוכר\. מכשירים מוגדרים: boiler\.$/);
 });

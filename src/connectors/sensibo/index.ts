@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { getJson } from "../../core/http.js";
-import { SafetyError, type ConnectorFactory, type ToolDef } from "../../core/types.js";
+import { SafetyError, UserError, type ConnectorFactory, type ToolDef } from "../../core/types.js";
 
 /**
  * Sensibo AC controllers (Israeli company), via the official cloud API v2.
@@ -35,7 +35,6 @@ export const createSensibo: ConnectorFactory<SensiboConfig> = (config, ctx) => {
     tools: (): ToolDef[] => [
       {
         name: "sensibo_list_acs",
-        title: "List air conditioners",
         description: "List all Sensibo-controlled ACs with room name, current AC state, room temperature and humidity.",
         risk: "read",
         input: {},
@@ -50,7 +49,6 @@ export const createSensibo: ConnectorFactory<SensiboConfig> = (config, ctx) => {
       },
       {
         name: "sensibo_set_ac",
-        title: "Change an air conditioner",
         description:
           "Turn an AC on/off or change mode, target temperature (°C) or fan level. " +
           "Only the fields you pass are changed; the rest keep their current value.",
@@ -65,12 +63,10 @@ export const createSensibo: ConnectorFactory<SensiboConfig> = (config, ctx) => {
         run: async (a) => {
           const t = a.target_temperature_c as number | undefined;
           if (t !== undefined && (t < ctx.limits.acMinTempC || t > ctx.limits.acMaxTempC)) {
-            throw new SafetyError(
-              `Target ${t}°C is outside the allowed range ${ctx.limits.acMinTempC}–${ctx.limits.acMaxTempC}°C.`,
-            );
+            throw new SafetyError("safety.ac_range", { temp: t, min: ctx.limits.acMinTempC, max: ctx.limits.acMaxTempC });
           }
           const pod = (await listPods()).find((p) => p.id === a.id);
-          if (!pod) throw new Error(`Unknown Sensibo AC "${a.id}".`);
+          if (!pod) throw new UserError("error.unknown_device_lookup", { device: String(a.id), tool: "sensibo_list_acs" });
           const acState = {
             ...pod.acState,
             ...(a.on !== undefined && { on: a.on }),

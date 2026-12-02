@@ -1,0 +1,27 @@
+# il-home-mcp messages: English (source language).
+# Format: key<TAB>text. {name} = placeholder, keep it unchanged. See docs/I18N.md.
+# Every key here must exist in every other locales/<lang>/messages.tsv (checked by npm test).
+
+# Safety pipeline
+confirm.needed	Confirmation needed before: {action} ({args}). Ask for explicit approval, then call this tool again with confirm: true.
+loop.blocked	Blocked: {tool} was called with the same values 3 times within a minute. Stop and check before continuing.
+safety.refused	Safety limit: {message}
+safety.boiler_max	A boiler runtime of {minutes} minutes exceeds the limit of {max} minutes.
+safety.ac_range	The target temperature {temp}°C is outside the allowed range ({min}–{max}°C).
+
+# Errors
+error.unknown_device	Unknown device "{device}". Configured devices: {known}.
+error.unknown_device_lookup	Unknown device "{device}". Use {tool} to see the available devices.
+error.generic	Error: {message}
+
+# Tool titles (shown to people in the AI app)
+tool.shelly_list_devices.title	List Shelly relays
+tool.shelly_get_status.title	Shelly relay status
+tool.shelly_set_switch.title	Switch a Shelly relay on or off
+tool.sensibo_list_acs.title	List air conditioners
+tool.sensibo_set_ac.title	Change air conditioner settings
+tool.solaredge_power_now.title	Current solar power flow
+tool.solaredge_overview.title	Solar production summary
+tool.switcher_list_devices.title	List Switcher devices
+tool.switcher_get_status.title	Switcher device status
+tool.switcher_set_power.title	Switch a Switcher device on or off

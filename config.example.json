@@ -1,4 +1,5 @@
 {
+  "language": "en",
   "limits": {
     "boilerMaxMinutes": 90,
     "acMinTempC": 16,
@@ -6,15 +7,39 @@
   },
   "policy": {
     "sensibo_set_ac": "ask",
-    "shelly_set_switch": "ask"
+    "shelly_set_switch": "ask",
+    "switcher_set_power": "ask"
   },
   "connectors": {
     "shelly": {
       "devices": [
-        { "id": "boiler", "name": "Dud shemesh", "host": "192.168.1.50", "role": "boiler" }
+        {
+          "id": "boiler",
+          "name": "Dud shemesh",
+          "host": "192.168.1.50",
+          "role": "boiler"
+        }
       ]
     },
-    "sensibo": { "apiKey": "${SENSIBO_API_KEY}" },
-    "solaredge": { "apiKey": "${SOLAREDGE_API_KEY}", "siteId": "${SOLAREDGE_SITE_ID}" }
+    "sensibo": {
+      "apiKey": "${SENSIBO_API_KEY}"
+    },
+    "solaredge": {
+      "apiKey": "${SOLAREDGE_API_KEY}",
+      "siteId": "${SOLAREDGE_SITE_ID}"
+    },
+    "switcher": {
+      "bridgeUrl": "http://192.168.1.10:8000",
+      "devices": [
+        {
+          "id": "dud",
+          "name": "Dud shemesh",
+          "type": "touch",
+          "deviceId": "a1b2c3",
+          "ip": "192.168.1.60",
+          "role": "boiler"
+        }
+      ]
+    }
   }
 }

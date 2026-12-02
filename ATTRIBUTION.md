@@ -1,0 +1,14 @@
+# Attribution and translation status
+
+| Language | File | Written by | Native-speaker review |
+|---|---|---|---|
+| English (source) | `locales/en/messages.tsv` | Yonatan Langer, AI-assisted | n/a |
+| Hebrew | `locales/he/messages.tsv` | Yonatan Langer, AI-assisted | **Pending.** Reviewers welcome: open a pull request or comment on the review issue. |
+| Hebrew docs | `README.he.md`, `CONTRIBUTING.he.md`, `docs/CONNECTOR_GUIDE.he.md`, `docs/STYLE-he.md` | Yonatan Langer, AI-assisted | **Pending.** |
+
+When you add or change translated text, add or update a row here and say whether a native speaker has reviewed it.
+
+## Third-party projects
+
+- Switcher support talks to [switcher_webapi](https://github.com/TomerFi/switcher_webapi) by Tomer Figenblat (MIT), which builds on [aioswitcher](https://github.com/TomerFi/aioswitcher). No code is copied; it runs as a separate service.
+- Vendor names are used only to say which devices are supported. This project is not affiliated with any vendor.

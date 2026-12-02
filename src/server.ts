@@ -2,10 +2,11 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { CONNECTORS } from "./connectors/index.js";
 import { resolveLimits, type AppConfig } from "./core/config.js";
+import { createTranslator, SOURCE_LANG, type Translate } from "./core/i18n.js";
 import { decide, LoopGuard } from "./core/policy.js";
-import { SafetyError, type ConnectorContext, type ToolDef } from "./core/types.js";
+import { SafetyError, TranslatedError, type ConnectorContext, type ToolDef } from "./core/types.js";
 
-export const VERSION = "0.1.0";
+export const VERSION = "0.2.0";
 
 type Text = { content: { type: "text"; text: string }[]; isError?: boolean };
 const reply = (data: unknown, isError = false): Text => ({
@@ -13,8 +14,13 @@ const reply = (data: unknown, isError = false): Text => ({
   ...(isError && { isError: true }),
 });
 
-export function buildTools(cfg: AppConfig, fetchImpl: typeof fetch = fetch): ToolDef[] {
-  const ctx: ConnectorContext = { limits: resolveLimits(cfg), fetch: fetchImpl };
+/** Language from config, then IL_HOME_MCP_LANG, then English. */
+export function resolveLanguage(cfg: AppConfig): string {
+  return cfg.language ?? process.env.IL_HOME_MCP_LANG ?? SOURCE_LANG;
+}
+
+export function buildTools(cfg: AppConfig, fetchImpl: typeof fetch = fetch, t: Translate = createTranslator()): ToolDef[] {
+  const ctx: ConnectorContext = { limits: resolveLimits(cfg), fetch: fetchImpl, t };
   const tools: ToolDef[] = [];
   for (const [id, section] of Object.entries(cfg.connectors)) {
     const factory = CONNECTORS[id];
@@ -27,15 +33,18 @@ export function buildTools(cfg: AppConfig, fetchImpl: typeof fetch = fetch): Too
 /**
  * Wraps every tool in the safety pipeline:
  *   loop guard -> permission (allow / ask / deny) -> hard limits (inside the tool) -> vendor API
+ * Every message a person may read comes from locales/<lang>/messages.tsv.
  */
 export function createServer(cfg: AppConfig, fetchImpl: typeof fetch = fetch): McpServer {
+  const t = createTranslator(resolveLanguage(cfg));
   const server = new McpServer({ name: "il-home-mcp", version: VERSION });
   const loop = new LoopGuard();
 
-  for (const tool of buildTools(cfg, fetchImpl)) {
+  for (const tool of buildTools(cfg, fetchImpl, t)) {
     const decision = decide(tool.name, tool.risk, cfg.policy);
     if (decision === "deny") continue; // denied tools are not even shown to the model
 
+    const title = t(`tool.${tool.name}.title`);
     const input =
       decision === "ask"
         ? {
@@ -50,7 +59,7 @@ export function createServer(cfg: AppConfig, fetchImpl: typeof fetch = fetch): M
     server.registerTool(
       tool.name,
       {
-        title: tool.title,
+        title,
         description: tool.description + (decision === "ask" ? " Requires user confirmation." : ""),
         inputSchema: input,
         annotations: { readOnlyHint: tool.risk === "read", destructiveHint: tool.risk === "critical" },
@@ -58,23 +67,19 @@ export function createServer(cfg: AppConfig, fetchImpl: typeof fetch = fetch): M
       async (args: Record<string, unknown>) => {
         const { confirm, ...rest } = args;
         if (loop.check(tool.name, rest)) {
-          return reply(
-            `Blocked: ${tool.name} was called with the same arguments 3 times within a minute. ` +
-              "Stop and check with the user.",
-            true,
-          );
+          return reply(t("loop.blocked", { tool: tool.name }), true);
         }
         if (decision === "ask" && confirm !== true) {
-          return reply(
-            `Confirmation needed. Ask the user to approve: ${tool.title} with ${JSON.stringify(rest)}. ` +
-              "If they approve, call this tool again with confirm: true.",
-          );
+          return reply(t("confirm.needed", { action: title, args: JSON.stringify(rest) }));
         }
         try {
           return reply(await tool.run(rest));
         } catch (e) {
-          const msg = e instanceof Error ? e.message : String(e);
-          return reply(e instanceof SafetyError ? `Safety limit: ${msg}` : `Error: ${msg}`, true);
+          if (e instanceof TranslatedError) {
+            const msg = t(e.key, e.params);
+            return reply(e instanceof SafetyError ? t("safety.refused", { message: msg }) : msg, true);
+          }
+          return reply(t("error.generic", { message: e instanceof Error ? e.message : String(e) }), true);
         }
       },
     );
