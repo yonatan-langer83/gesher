@@ -1,0 +1,20 @@
+{
+  "limits": {
+    "boilerMaxMinutes": 90,
+    "acMinTempC": 16,
+    "acMaxTempC": 30
+  },
+  "policy": {
+    "sensibo_set_ac": "ask",
+    "shelly_set_switch": "ask"
+  },
+  "connectors": {
+    "shelly": {
+      "devices": [
+        { "id": "boiler", "name": "Dud shemesh", "host": "192.168.1.50", "role": "boiler" }
+      ]
+    },
+    "sensibo": { "apiKey": "${SENSIBO_API_KEY}" },
+    "solaredge": { "apiKey": "${SOLAREDGE_API_KEY}", "siteId": "${SOLAREDGE_SITE_ID}" }
+  }
+}

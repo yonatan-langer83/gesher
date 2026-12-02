@@ -1,0 +1,39 @@
+{
+  "name": "il-home-mcp",
+  "version": "0.1.0",
+  "description": "Open source MCP server that lets AI assistants safely control smart devices common in Israel (Shelly, Sensibo, SolarEdge, Switcher, ...)",
+  "main": "dist/src/index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/src/index.js",
+    "test": "npm run build && node --test dist/test/*.test.js"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "smart-home",
+    "israel",
+    "shelly",
+    "sensibo",
+    "solaredge",
+    "switcher",
+    "iot"
+  ],
+  "author": "Yonatan Langer",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  },
+  "type": "module",
+  "bin": {
+    "il-home-mcp": "dist/src/index.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
