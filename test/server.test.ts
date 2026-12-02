@@ -217,13 +217,20 @@ test("switcher schedules: list, one-time create (tomorrow 06:00), repeating, mid
 
   const once = JSON.parse((await call("switcher_create_schedule", { start: "06:00", duration_minutes: 45, confirm: true })).text);
   assert.equal(once.one_time, true);
+  assert.equal(once.schedule_id, "0"); // read back from the device list
   assert.ok(calls.some((c) => c.startsWith("POST http://192.168.1.10:8000/switcher/create_schedule?type=touch") && c.endsWith(' {"start":"06:00","stop":"06:45","days":[]}')));
 
-  await call("switcher_create_schedule", { start: "23:30", duration_minutes: 60, days: ["Friday"], confirm: true });
+  // 23:30–00:30 is not in the fake device's list: Gesher must say so instead of claiming success.
+  const notSaved = await call("switcher_create_schedule", { start: "23:30", duration_minutes: 60, days: ["Friday"], confirm: true });
   assert.ok(calls.some((c) => c.endsWith(' {"start":"23:30","stop":"00:30","days":["Friday"]}')));
+  assert.equal(notSaved.isError, true);
+  assert.match(notSaved.text, /did not confirm the schedule 23:30–00:30/);
 
-  await call("switcher_delete_schedule", { schedule_id: "0", confirm: true });
+  // The fake device still lists schedule "0" after the delete: Gesher must report it.
+  const notDeleted = await call("switcher_delete_schedule", { schedule_id: "0", confirm: true });
   assert.ok(calls.some((c) => c.startsWith("DELETE http://192.168.1.10:8000/switcher/delete_schedule") && c.endsWith(' {"schedule":"0"}')));
+  assert.equal(notDeleted.isError, true);
+  assert.match(notDeleted.text, /did not confirm deleting schedule 0/);
 });
 
 test("switcher schedules: boiler limit applies, invalid time is rejected before any device call", async () => {

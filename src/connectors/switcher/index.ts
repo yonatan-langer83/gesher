@@ -75,6 +75,18 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
     };
   };
 
+  const listSchedules = async (d: SwitcherDevice) => {
+    const list = (await getJson(ctx.fetch, url("get_schedules", d))) as Record<string, unknown>[];
+    return list.map((x) => ({
+      schedule_id: x.schedule_id,
+      start_time: x.start_time,
+      end_time: x.end_time,
+      duration: x.duration ?? null,
+      days: x.days ?? [],
+      recurring: x.recurring ?? false,
+    }));
+  };
+
   return {
     id: "switcher",
     vendor: "Switcher",
@@ -125,18 +137,7 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
           "id, start and end time (device local time), days (empty = one time), recurring.",
         risk: "read",
         input: { device: z.string().optional().describe("Device id. May be omitted when only one device is configured.") },
-        run: async (a) => {
-          const d = findDevice(devices, a.device as string | undefined);
-          const list = (await getJson(ctx.fetch, url("get_schedules", d))) as Record<string, unknown>[];
-          return list.map((s) => ({
-            schedule_id: s.schedule_id,
-            start_time: s.start_time,
-            end_time: s.end_time,
-            duration: s.duration ?? null,
-            days: s.days ?? [],
-            recurring: s.recurring ?? false,
-          }));
-        },
+        run: async (a) => listSchedules(findDevice(devices, a.device as string | undefined)),
       },
       {
         name: "switcher_create_schedule",
@@ -159,12 +160,15 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
           const start = a.start as string;
           const stop = addMinutes(start, minutes);
           const days = (a.days as string[] | undefined) ?? [];
-          const res = await getJson(ctx.fetch, url("create_schedule", d), {
+          await getJson(ctx.fetch, url("create_schedule", d), {
             method: "POST",
             headers: { "content-type": "application/json" },
             body: JSON.stringify({ start, stop, days }),
           });
-          return { device: d.id, start, stop, duration_minutes: minutes, days, one_time: days.length === 0, result: res };
+          // The bridge answers {} whether or not the device stored it: read the list back to be sure.
+          const saved = (await listSchedules(d)).find((x) => x.start_time === start && x.end_time === stop);
+          if (!saved) throw new UserError("error.schedule_not_confirmed", { start, stop });
+          return { device: d.id, ...saved, duration_minutes: minutes, one_time: days.length === 0 };
         },
       },
       {
@@ -177,12 +181,15 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
         },
         run: async (a) => {
           const d = findDevice(devices, a.device as string | undefined);
-          const res = await getJson(ctx.fetch, url("delete_schedule", d), {
+          await getJson(ctx.fetch, url("delete_schedule", d), {
             method: "DELETE",
             headers: { "content-type": "application/json" },
             body: JSON.stringify({ schedule: a.schedule_id }),
           });
-          return { device: d.id, deleted: a.schedule_id, result: res };
+          if ((await listSchedules(d)).some((x) => x.schedule_id === a.schedule_id)) {
+            throw new UserError("error.schedule_not_deleted", { id: String(a.schedule_id) });
+          }
+          return { device: d.id, deleted: a.schedule_id };
         },
       },
     ],

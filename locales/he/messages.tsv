@@ -15,6 +15,8 @@ error.unknown_device	המכשיר "{device}" לא מוכר. מכשירים מו�
 error.device_required	מוגדרים כמה מכשירים. יש לבחור אחד מהם: {known}.
 error.unknown_device_lookup	המכשיר "{device}" לא מוכר. אפשר לראות את המכשירים הזמינים עם {tool}.
 error.duration_too_long	תזמון יכול להימשך עד {max} דקות.
+error.schedule_not_confirmed	ה־Switcher לא אישר את התזמון {start}–{stop}: הוא לא מופיע ברשימת התזמונים של המכשיר. כדאי לבדוק באפליקציית Switcher לפני שמנסים שוב, כדי למנוע כפילויות.
+error.schedule_not_deleted	ה־Switcher לא אישר את מחיקת התזמון {id}: הוא עדיין מופיע ברשימה של המכשיר.
 error.generic	שגיאה: {message}
 
 # Tool titles (shown to people in the AI app)

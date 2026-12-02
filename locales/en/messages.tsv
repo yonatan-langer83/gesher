@@ -14,6 +14,8 @@ error.unknown_device	Unknown device "{device}". Configured devices: {known}.
 error.device_required	Several devices are configured. Choose one: {known}.
 error.unknown_device_lookup	Unknown device "{device}". Use {tool} to see the available devices.
 error.duration_too_long	A schedule can last at most {max} minutes.
+error.schedule_not_confirmed	The Switcher did not confirm the schedule {start}–{stop}: it is not in the device's schedule list. Check the Switcher app before trying again, to avoid duplicates.
+error.schedule_not_deleted	The Switcher did not confirm deleting schedule {id}: it is still in the device's list.
 error.generic	Error: {message}
 
 # Tool titles (shown to people in the AI app)
