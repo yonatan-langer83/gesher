@@ -71,7 +71,10 @@ The Breeze controls a split AC by infrared, using a remote profile for your AC m
 | `switcher_ac_get_status` | read | On/off, mode, room temperature, target temperature, fan, swing |
 | `switcher_ac_set` | write | Any of: on/off, mode (`auto`, `dry`, `fan`, `cool`, `heat`), target °C, fan (`low`, `medium`, `high`, `auto`), swing |
 
-- Only the fields you give change; the rest are kept.
+- **`on` is required with every change.** Infrared sends the full state (power, mode, temperature, fan), and the Breeze cannot see the AC's real state. Without an explicit on/off, a "temperature only" change would use the Breeze's memory, and if someone used the AC's own remote, that could switch the AC off or on. "Set the AC to 22" therefore means on + 22.
+- Other fields you don't give keep their stored value.
+- **Status is `assumed`:** on/off and settings are what the Breeze last sent. The room temperature is measured. For a real on/off, a power meter on the AC's circuit is needed (planned: a linked meter).
+- **Single-button (toggle) remotes:** some AC remotes have one power button. For those, the library decides whether to press it from the Breeze's memory, so after someone used the AC's own remote, a command can do nothing or switch the AC the wrong way. Check your remote in the Switcher app (separate on/off vs one power button), and prefer a linked power meter for these ACs. Electra `ELEC7014` has separate on/off codes.
 - **Safe turn-on:** the Breeze may report a target of 0. The library would turn that into the remote's minimum (often 16 °C), so Gesher uses `defaultTempC` (default 24 °C) when the stored target is outside the allowed range.
 - Target temperatures outside `acMinTempC`–`acMaxTempC` (default 16–30) are refused.
 - The Breeze only knows what *it* sent by infrared: a change made with the AC's own remote is not seen.
@@ -91,7 +94,7 @@ The Breeze controls a split AC by infrared, using a remote profile for your AC m
 3. מוסיפים את המכשיר לקובץ ההגדרות. `role: "boiler"` מפעיל את מגבלת הבטיחות: כל הדלקה שולחת גם טיימר כיבוי אוטומטי של Switcher עצמו.
 
 4. **תזמונים** נשמרים ב־Switcher עצמו ופועלים גם כשהמחשב כבוי. כברירת מחדל תזמון פועל **פעם אחת**, וחוזר רק כשמבקשים ("כל יום חמישי", "כל יום"). הספרייה לא שולחת תאריך, ולכן תזמון חד־פעמי ליום אחר נשמר במכשיר כתזמון שבועי, ו־Gesher **מוחק אותו אוטומטית אחרי שפעל**: מיד אם Gesher פועל באותה שעה, ואחרת בהפעלה או בשימוש הבא. אם Gesher לא פועל שבוע שלם, התזמון עלול לפעול פעם נוספת. (Gesher מנוהל בענן פועל כל הזמן, וזה סוגר את הפער.)
-6. **מזגן (Switcher Breeze):** שולט במזגן מפוצל דרך אינפרא־אדום, לפי פרופיל השלט של הדגם (`remoteId`, למשל `ELEC7014` לאלקטרה). כשמדליקים בלי טמפרטורה, Gesher לא נותן למזגן לרדת לטמפרטורת המינימום של השלט: אם היעד השמור לא תקין, נשלחות 24 מעלות (`defaultTempC`). טמפרטורות מחוץ לטווח המותר (16–30) נדחות. ה־Breeze לא רואה שינויים שנעשו בשלט של המזגן עצמו.
+6. **מזגן (Switcher Breeze):** שולט במזגן מפוצל דרך אינפרא־אדום, לפי פרופיל השלט של הדגם (`remoteId`, למשל `ELEC7014` לאלקטרה). כשמדליקים בלי טמפרטורה, Gesher לא נותן למזגן לרדת לטמפרטורת המינימום של השלט: אם היעד השמור לא תקין, נשלחות 24 מעלות (`defaultTempC`). טמפרטורות מחוץ לטווח המותר (16–30) נדחות. ה־Breeze לא רואה שינויים שנעשו בשלט של המזגן עצמו, ולכן **כל שינוי חייב לציין במפורש הדלקה או כיבוי**: "תכוון ל־22" פירושו הדלקה + 22. מצב המזגן מדווח כ־`assumed` (הפקודה האחרונה), וטמפרטורת החדר נמדדת. בשלטים עם כפתור הפעלה אחד (toggle), פקודה אחרי שימוש בשלט המקורי עלולה לא לעשות כלום או להפוך את המצב, ולכן מומלץ מד חשמל על המעגל של המזגן.
 5. **משך ברירת מחדל:** 45 דקות כשלא מציינים משך, גם בתזמון וגם ב"תדליק את הדוד". אפשר לשנות לכל מכשיר עם `"defaultMinutes": 30`.
 
 </div>

@@ -18,6 +18,8 @@ error.duration_too_long	תזמון יכול להימשך עד {max} דקות.
 error.schedule_not_confirmed	ה־Switcher לא אישר את התזמון {start}–{stop}: הוא לא מופיע ברשימת התזמונים של המכשיר. כדאי לבדוק באפליקציית Switcher לפני שמנסים שוב, כדי למנוע כפילויות.
 error.schedule_not_deleted	ה־Switcher לא אישר את מחיקת התזמון {id}: הוא עדיין מופיע ברשימה של המכשיר.
 error.ac_no_remote	אין פרופיל שלט ל־"{device}". יש להוסיף "remoteId" (למשל ELEC7014) להגדרות שלו.
+error.ac_power_required	יש לציין אם המזגן צריך להיות דלוק או כבוי עם השינוי הזה: הבקר שולח את כל המצב באינפרא־אדום ולא רואה את המצב האמיתי של המזגן, ולכן שינוי בלי הדלקה או כיבוי עלול להדליק או לכבות אותו.
+error.nothing_to_change	אין מה לשנות: יש לציין הדלקה או כיבוי ואת ההגדרות.
 error.generic	שגיאה: {message}
 
 # Tool titles (shown to people in the AI app)

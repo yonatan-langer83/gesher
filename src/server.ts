@@ -8,7 +8,7 @@ import { createTranslator, SOURCE_LANG, type Translate } from "./core/i18n.js";
 import { decide, LoopGuard } from "./core/policy.js";
 import { SafetyError, TranslatedError, type ConnectorContext, type ToolDef } from "./core/types.js";
 
-export const VERSION = "0.2.6";
+export const VERSION = "0.2.7";
 
 type Text = { content: { type: "text"; text: string }[]; isError?: boolean };
 const reply = (data: unknown, isError = false): Text => ({

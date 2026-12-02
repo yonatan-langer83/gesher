@@ -18,7 +18,8 @@ AI-assisted contributions are welcome. AI changes who does the work, not who own
 6. **Testable without hardware.** Use `ctx.fetch`; add tests with a fake API for every read, write and safety limit. A test must fail without your change.
 7. **Small pull requests.** One connector or one change per pull request. Don't stack pull requests unless one truly depends on the other.
 8. **Read back what a script wrote** before committing. Passing checks don't catch wrong prose.
-9. **Vendor names** only to say what is supported. Feature names use our own words.
+9. **Honest state.** Every status returns `state_source` (`measured` / `reported` / `assumed`). One-way (infrared) devices never fill on/off from memory: use `requireExplicitPower`.
+10. **Vendor names** only to say what is supported. Feature names use our own words.
 
 ## Checks before every push
 

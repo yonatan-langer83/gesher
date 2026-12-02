@@ -52,6 +52,26 @@ export interface ConnectorContext {
   background: boolean;
 }
 
+/**
+ * Where an on/off state comes from. Every status a connector returns carries one.
+ *  - measured: the device switches or meters the power itself (relay, power meter)
+ *  - reported: the appliance reports its own state (e.g. an AC with its own Wi-Fi module)
+ *  - assumed:  the last command sent one-way (infrared); the appliance cannot answer
+ */
+export type StateSource = "measured" | "reported" | "assumed";
+
+/**
+ * Infrared AC controllers send the full state (power, mode, temperature, fan) with every command,
+ * filling missing fields from their own memory. If someone used the AC's own remote, that memory
+ * is wrong, and a "temperature only" change could switch the AC off or on. So any settings change
+ * must say explicitly whether the AC should be on or off.
+ */
+export function requireExplicitPower(args: Record<string, unknown>, settings: string[]): void {
+  const changesSettings = settings.some((k) => args[k] !== undefined);
+  if (args.on === undefined && changesSettings) throw new UserError("error.ac_power_required");
+  if (args.on === undefined && !changesSettings) throw new UserError("error.nothing_to_change");
+}
+
 /** Hard physical safety limits. The AI can never go beyond these. */
 export interface Limits {
   /** Maximum minutes a boiler / heavy load may be switched on in one command. */

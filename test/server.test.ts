@@ -355,6 +355,7 @@ test("switcher AC (Breeze): status, safe turn-on when the stored target is 0, li
     { on: st.on, mode: st.mode, room: st.room_temperature_c, target: st.target_temperature_c, remote: st.remote },
     { on: false, mode: "cool", room: 21.6, target: 0, remote: "ELEC7014" },
   );
+  assert.equal(st.state_source, "assumed");
 
   // "Turn on the AC": stored target 0 would become the remote's minimum; Gesher sends 24 instead.
   const on = JSON.parse((await call("switcher_ac_set", { on: true, confirm: true })).text);
@@ -367,8 +368,8 @@ test("switcher AC (Breeze): status, safe turn-on when the stored target is 0, li
   assert.match(cold.text, /Safety limit/);
   assert.equal(calls.slice(before).some((c) => c.includes("control_breeze_device")), false);
 
-  const heat = JSON.parse((await call("switcher_ac_set", { mode: "heat", target_temperature_c: 22, fan_level: "high", swing: true, confirm: true })).text);
-  assert.deepEqual(heat.sent, { remote_id: "ELEC7014", thermostat_mode: "heat", target_temp: 22, fan_level: "high", thermostat_swing: "on" });
+  const heat = JSON.parse((await call("switcher_ac_set", { on: true, mode: "heat", target_temperature_c: 22, fan_level: "high", swing: true, confirm: true })).text);
+  assert.deepEqual(heat.sent, { remote_id: "ELEC7014", device_state: "on", thermostat_mode: "heat", target_temp: 22, fan_level: "high", thermostat_swing: "on" });
 });
 
 test("switcher: with an AC configured, boiler tools still pick the only water heater without a name", async () => {
@@ -377,4 +378,36 @@ test("switcher: with an AC configured, boiler tools still pick the only water he
   assert.equal(st.device, "dud");
   const list = JSON.parse((await call("switcher_list_devices", {})).text);
   assert.deepEqual(list.map((d: { id: string; kind: string }) => [d.id, d.kind]), [["dud", "switch"], ["ac", "ac"]]);
+});
+
+test("infrared ACs: a settings change without explicit on/off is refused, so it can never switch the AC by memory", async () => {
+  const { call, calls } = await connect({ ...config, language: "he" });
+
+  // The Breeze remembers "off", but someone turned the AC on with its own remote. "Set it to 22" must not send "off + 22".
+  const r = await call("switcher_ac_set", { target_temperature_c: 22, confirm: true });
+  assert.equal(r.isError, true);
+  assert.match(r.text, /^יש לציין אם המזגן צריך להיות דלוק או כבוי/);
+  assert.equal(calls.some((c) => c.includes("control_breeze_device")), false);
+
+  // Explicit off with a new temperature is fine: the AC ends off, with 22 stored for next time.
+  const off = JSON.parse((await call("switcher_ac_set", { on: false, target_temperature_c: 22, confirm: true })).text);
+  assert.equal(off.sent.device_state, "off");
+
+  // Nothing to change at all.
+  const none = await call("switcher_ac_set", { confirm: true });
+  assert.match(none.text, /אין מה לשנות/);
+
+  // Sensibo (also infrared) follows the same rule.
+  const sensibo = await call("sensibo_set_ac", { id: "ab12", mode: "heat", confirm: true });
+  assert.equal(sensibo.isError, true);
+  assert.equal(calls.some((c) => c.includes("/acStates")), false);
+});
+
+test("every status says where its on/off comes from", async () => {
+  const { call } = await connect(config);
+  assert.equal(JSON.parse((await call("switcher_get_status", {})).text).state_source, "measured");
+  assert.equal(JSON.parse((await call("shelly_get_status", {})).text).state_source, "measured");
+  assert.equal(JSON.parse((await call("solaredge_power_now", {})).text).state_source, "measured");
+  assert.equal(JSON.parse((await call("sensibo_list_acs", {})).text)[0].state_source, "assumed");
+  assert.equal(JSON.parse((await call("switcher_ac_get_status", {})).text).state_source, "assumed");
 });

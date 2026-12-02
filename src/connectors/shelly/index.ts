@@ -40,6 +40,7 @@ export const createShelly: ConnectorFactory<ShellyConfig> = (config, ctx) => {
       device: d.id,
       name: d.name,
       on: s.output,
+      state_source: "measured",
       power_w: s.apower,
       voltage_v: s.voltage,
       temperature_c: (s.temperature as { tC?: number } | undefined)?.tC,

@@ -39,6 +39,7 @@ export const createSolarEdge: ConnectorFactory<SolarEdgeConfig> = (config, ctx) 
           const load = kw("LOAD");
           return {
             unit: f.unit ?? "kW",
+            state_source: "measured",
             solar_production: pv,
             consumption: load,
             grid: kw("GRID"),

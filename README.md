@@ -60,6 +60,8 @@ flowchart LR
 - **Loop protection.** An agent repeating the same command (relay or compressor cycling) is stopped.
 - **Secrets stay out of the model.** API keys come from environment variables and are redacted from every error message.
 - **Plans are visible.** Each confirmation tells the user exactly which device and which values will change.
+- **Honest state.** Every status says where its on/off comes from: `measured` (the device switches or meters the power), `reported` (the appliance reports itself) or `assumed` (the last infrared command). The AI never presents an assumption as fact.
+- **No switching by memory.** Infrared AC controllers (Breeze, Sensibo) send the full state with every command. A settings change must say explicitly whether the AC is on or off, so "set it to 22" can never switch it off because of an outdated memory.
 
 ---
 
@@ -176,7 +178,7 @@ Design rules: connectors only translate between a vendor API and simple tools; a
 ## Roadmap
 
 1. **v0.1** — Shelly, Sensibo, SolarEdge, safety pipeline ✅
-2. **v0.2** — Switcher, English + Hebrew ✅ · v0.2.1: first real-device test, Windows guide, device optional when only one is configured · v0.2.2: Switcher schedules · v0.2.3: schedules verified on a real device; bridge time zone · v0.2.4: once by default (also for tomorrow), default duration 45 min · v0.2.6: Switcher Breeze AC
+2. **v0.2** — Switcher, English + Hebrew ✅ · v0.2.1: first real-device test, Windows guide, device optional when only one is configured · v0.2.2: Switcher schedules · v0.2.3: schedules verified on a real device; bridge time zone · v0.2.4: once by default (also for tomorrow), default duration 45 min · v0.2.6: Switcher Breeze AC · v0.2.7: honest state (`state_source`), no AC switching by memory
 3. **v0.3** — CoolAutomation; solar-surplus water heater routine as a ready-made prompt; remote (Streamable HTTP) transport with authentication; Somfy, Enphase
 4. **v0.4** — Critical-category connectors (PalGate, locks, alarms) with mandatory confirmation and audit log
 5. **Hosted version** — for people who don't want to run a server: managed credentials, multi-site, WhatsApp interface

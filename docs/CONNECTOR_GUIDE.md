@@ -60,6 +60,8 @@ tool.acme_get_status.title	מצב מכשיר Acme
 
 - **Pick the risk honestly.** Anything that moves, heats, opens or arms is at least `write`. Gates, doors, locks, alarms and main circuits are `critical`.
 - **Enforce physical limits** inside `run` with `ctx.limits`, and throw `new SafetyError("<message key>", { …params })`. New messages go into every language. Use the shared `checkBoilerMinutes` for water heaters.
+- **Every status returns `state_source`**: `measured`, `reported` or `assumed` (type `StateSource` in `core/types.ts`).
+- **Infrared / one-way devices:** call `requireExplicitPower(args, [settings…])` before sending, so a settings change can never switch the appliance from an outdated memory.
 - **Prefer the device's own safety features** (hardware timers) over software promises.
 - **Always use `ctx.fetch`**, never the global `fetch`, so tests can mock the API.
 - **Never return secrets.** `getJson` redacts `api_key` / `apiKey` from errors.

@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 import { getJson } from "../../core/http.js";
-import { checkBoilerMinutes, findDevice, SafetyError, UserError, type ConnectorFactory, type ToolDef } from "../../core/types.js";
+import { checkBoilerMinutes, findDevice, requireExplicitPower, SafetyError, UserError, type ConnectorFactory, type ToolDef } from "../../core/types.js";
 
 /**
  * Switcher (Israeli brand): water heater (dud shemesh) switches, plugs, Touch.
@@ -107,6 +107,7 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
       device: d.id,
       name: d.name,
       on: s.state === "ON",
+      state_source: "measured",
       power_w: s.power_consumption ?? null,
       current_a: s.electric_current ?? null,
       time_left: s.time_left ?? null,
@@ -121,6 +122,7 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
       device: d.id,
       name: d.name,
       on: s.state === "ON",
+      state_source: "assumed",
       mode: lower(s.mode),
       room_temperature_c: s.temperature ?? null,
       target_temperature_c: s.target_temperature ?? null,
@@ -383,8 +385,9 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
     {
       name: "switcher_ac_get_status",
       description:
-        "Read a Switcher Breeze air conditioner: on/off, mode, room temperature (°C), target temperature (°C), fan level, swing. " +
-        "The on/off state is what the Breeze last sent by infrared; it cannot see a change made with the AC's own remote.",
+        "Read a Switcher Breeze air conditioner: on/off, mode, room temperature (°C, measured), target temperature (°C), fan level, swing. " +
+        "state_source is 'assumed': on/off and settings are what the Breeze last sent by infrared; it cannot see a change made with " +
+        "the AC's own remote. Say 'according to the last command' rather than stating it as fact.",
       risk: "read",
       input: { device: z.string().optional().describe("AC id from switcher_list_devices. May be omitted when only one AC is configured.") },
       run: async (a) => acStatus(findDevice(acs, a.device as string | undefined)),
@@ -392,8 +395,9 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
     {
       name: "switcher_ac_set",
       description:
-        "Control a Switcher Breeze air conditioner: turn on/off, mode, target temperature (°C), fan level, swing. " +
-        "Only the fields you pass change; the rest keep their current value. " +
+        "Control a Switcher Breeze air conditioner: on/off, mode, target temperature (°C), fan level, swing. " +
+        "`on` is REQUIRED with every change: infrared sends the full state, and the Breeze cannot see the AC's real state, so " +
+        "a change without an explicit on/off could switch the AC. 'Set the AC to 22' means on: true, target 22. If unclear, ask the user. " +
         "When turning on without a target temperature, the current target is kept, or the device default (usually 24 °C) if it is unusable.",
       risk: "write",
       input: {
@@ -411,6 +415,7 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
         if (target !== undefined && !inRange(target)) {
           throw new SafetyError("safety.ac_range", { temp: target, min: ctx.limits.acMinTempC, max: ctx.limits.acMaxTempC });
         }
+        requireExplicitPower(a, ["mode", "target_temperature_c", "fan_level", "swing"]);
         const current = await acStatus(d);
         // The library fills missing fields from the device; a stored target of 0 would become the
         // remote's minimum (e.g. 16 °C). Never let that happen when turning on.
@@ -419,8 +424,7 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
         }
         const remoteId = d.remoteId ?? current.remote;
         if (!remoteId) throw new UserError("error.ac_no_remote", { device: d.id });
-        const body: Record<string, unknown> = { remote_id: remoteId };
-        if (a.on !== undefined) body.device_state = a.on ? "on" : "off";
+        const body: Record<string, unknown> = { remote_id: remoteId, device_state: a.on ? "on" : "off" };
         if (a.mode !== undefined) body.thermostat_mode = a.mode;
         if (target !== undefined) body.target_temp = target;
         if (a.fan_level !== undefined) body.fan_level = a.fan_level;
