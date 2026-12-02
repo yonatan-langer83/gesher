@@ -1,5 +1,5 @@
 {
-  "name": "il-home-mcp",
+  "name": "gesher",
   "version": "0.2.0",
   "description": "Open source MCP server that lets AI assistants safely talk to real devices (Shelly, Sensibo, SolarEdge, Switcher, ...). English and Hebrew.",
   "main": "dist/src/index.js",
@@ -31,7 +31,7 @@
   },
   "type": "module",
   "bin": {
-    "il-home-mcp": "dist/src/index.js"
+    "gesher": "dist/src/index.js"
   },
   "engines": {
     "node": ">=20"

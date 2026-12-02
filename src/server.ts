@@ -14,9 +14,9 @@ const reply = (data: unknown, isError = false): Text => ({
   ...(isError && { isError: true }),
 });
 
-/** Language from config, then IL_HOME_MCP_LANG, then English. */
+/** Language from config, then GESHER_LANG, then English. */
 export function resolveLanguage(cfg: AppConfig): string {
-  return cfg.language ?? process.env.IL_HOME_MCP_LANG ?? SOURCE_LANG;
+  return cfg.language ?? process.env.GESHER_LANG ?? SOURCE_LANG;
 }
 
 export function buildTools(cfg: AppConfig, fetchImpl: typeof fetch = fetch, t: Translate = createTranslator()): ToolDef[] {
@@ -37,7 +37,7 @@ export function buildTools(cfg: AppConfig, fetchImpl: typeof fetch = fetch, t: T
  */
 export function createServer(cfg: AppConfig, fetchImpl: typeof fetch = fetch): McpServer {
   const t = createTranslator(resolveLanguage(cfg));
-  const server = new McpServer({ name: "il-home-mcp", version: VERSION });
+  const server = new McpServer({ name: "gesher", version: VERSION });
   const loop = new LoopGuard();
 
   for (const tool of buildTools(cfg, fetchImpl, t)) {

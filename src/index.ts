@@ -6,4 +6,4 @@ import { createServer } from "./server.js";
 const server = createServer(loadConfig());
 await server.connect(new StdioServerTransport());
 // Logs go to stderr; stdout is reserved for the MCP protocol.
-console.error("il-home-mcp running on stdio");
+console.error("gesher running on stdio");

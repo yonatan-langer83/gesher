@@ -1,9 +1,14 @@
-# il-home-mcp
+# Gesher · גשר
 
 English | [עברית](README.he.md)
 
-**Talk to your devices in plain language — safely.**
-An open source [Model Context Protocol](https://modelcontextprotocol.io) server that connects AI assistants (Claude, ChatGPT, Cursor, any MCP client) to the devices actually installed in homes, offices and workplaces: the water heater relay, the AC controller, the solar inverter on the roof, and more. It starts with the brands common in Israel, many of which are sold worldwide.
+**The bridge between AI and your devices.**
+
+**In plain words:** today every device has its own app: one for the water heater, one for the AC, one for the solar panels. With Gesher you tell an AI assistant what you want, in your own words, and it takes care of the devices for you, always within safety limits you set.
+
+Think of a good maintenance team in a building. You say "make sure there's hot water tonight, but don't waste electricity," and they handle the rest. Gesher gives the AI that job, and it asks you before it does anything that matters.
+
+**For developers:** an open source [Model Context Protocol](https://modelcontextprotocol.io) server that connects AI assistants (Claude, ChatGPT, Cursor, any MCP client) to the devices actually installed in homes, offices and workplaces: the water heater relay, the AC controller, the solar inverter on the roof, and more. It starts with the brands common in Israel, many of which are sold worldwide.
 
 > "When the solar panels produce more than the house uses, heat the boiler for 45 minutes."
 > "It's 28° in the living room — cool it to 24 before I get home."
@@ -68,8 +73,8 @@ Bilingual from day one: **English and Hebrew**. Tool titles, confirmations, safe
 Requires Node.js 20+.
 
 ```bash
-git clone https://github.com/<owner>/il-home-mcp.git
-cd il-home-mcp
+git clone https://github.com/<owner>/gesher.git
+cd gesher
 npm install
 npm run build
 cp config.example.json config.json   # edit devices, IPs, limits
@@ -80,11 +85,11 @@ Add it to Claude Desktop (`claude_desktop_config.json`):
 ```json
 {
   "mcpServers": {
-    "il-home": {
+    "gesher": {
       "command": "node",
-      "args": ["/path/to/il-home-mcp/dist/src/index.js"],
+      "args": ["/path/to/gesher/dist/src/index.js"],
       "env": {
-        "IL_HOME_MCP_CONFIG": "/path/to/il-home-mcp/config.json",
+        "GESHER_CONFIG": "/path/to/gesher/config.json",
         "SENSIBO_API_KEY": "…",
         "SOLAREDGE_API_KEY": "…",
         "SOLAREDGE_SITE_ID": "…"

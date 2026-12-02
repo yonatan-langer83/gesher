@@ -1,11 +1,16 @@
 <div dir="rtl">
 
-# il-home-mcp
+# Gesher · גשר
 
 [English](README.md) | עברית
 
-**לדבר עם המכשירים בשפה פשוטה, בבטחה.**
-שרת [Model Context Protocol](https://modelcontextprotocol.io) בקוד פתוח שמחבר עוזרי AI (Claude, ChatGPT, Cursor וכל לקוח MCP) למכשירים שמותקנים בפועל בבתים, במשרדים ובמקומות עבודה: הממסר של דוד השמש, הבקר של המזגן, הממיר הסולארי על הגג ועוד. מתחילים עם המותגים הנפוצים בישראל, שרבים מהם נמכרים גם בעולם.
+**הגשר בין AI למכשירים.**
+
+**במילים פשוטות:** היום לכל מכשיר יש אפליקציה משלו: אחת לדוד, אחת למזגן, אחת לפאנלים הסולאריים. עם Gesher אומרים לעוזר AI מה רוצים, במילים שלכם, והוא מטפל במכשירים, תמיד בתוך מגבלות בטיחות שאתם קובעים.
+
+כמו צוות אחזקה טוב בבניין: אומרים "שיהיו מים חמים בערב, בלי לבזבז חשמל", והם דואגים לשאר. Gesher נותן את התפקיד הזה ל־AI, והוא שואל לפני כל פעולה חשובה.
+
+**למפתחים:** שרת [Model Context Protocol](https://modelcontextprotocol.io) בקוד פתוח שמחבר עוזרי AI (Claude, ChatGPT, Cursor וכל לקוח MCP) למכשירים שמותקנים בפועל בבתים, במשרדים ובמקומות עבודה: הממסר של דוד השמש, הבקר של המזגן, הממיר הסולארי על הגג ועוד. מתחילים עם המותגים הנפוצים בישראל, שרבים מהם נמכרים גם בעולם.
 
 > "כשהפאנלים מייצרים יותר ממה שהבית צורך, לחמם את הדוד ל־45 דקות."
 > "בסלון 28 מעלות. לקרר ל־24 לפני שמגיעים הביתה."
@@ -57,8 +62,8 @@
 נדרש Node.js 20 ומעלה.
 
 ```bash
-git clone https://github.com/<owner>/il-home-mcp.git
-cd il-home-mcp
+git clone https://github.com/<owner>/gesher.git
+cd gesher
 npm install
 npm run build
 cp config.example.json config.json
@@ -71,12 +76,12 @@ cp config.example.json config.json
 ```json
 {
   "mcpServers": {
-    "il-home": {
+    "gesher": {
       "command": "node",
-      "args": ["/path/to/il-home-mcp/dist/src/index.js"],
+      "args": ["/path/to/gesher/dist/src/index.js"],
       "env": {
-        "IL_HOME_MCP_CONFIG": "/path/to/il-home-mcp/config.json",
-        "IL_HOME_MCP_LANG": "he",
+        "GESHER_CONFIG": "/path/to/gesher/config.json",
+        "GESHER_LANG": "he",
         "SENSIBO_API_KEY": "…"
       }
     }

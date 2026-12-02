@@ -1,4 +1,4 @@
-# il-home-mcp messages: English (source language).
+# gesher messages: English (source language).
 # Format: key<TAB>text. {name} = placeholder, keep it unchanged. See docs/I18N.md.
 # Every key here must exist in every other locales/<lang>/messages.tsv (checked by npm test).
 

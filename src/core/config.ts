@@ -12,11 +12,11 @@ export interface AppConfig {
 }
 
 /**
- * Loads config from the file in IL_HOME_MCP_CONFIG (default ./config.json).
+ * Loads config from the file in GESHER_CONFIG (default ./config.json).
  * Values like "${SENSIBO_API_KEY}" are replaced from environment variables,
  * so secrets never have to live in the file.
  */
-export function loadConfig(path = process.env.IL_HOME_MCP_CONFIG ?? "config.json"): AppConfig {
+export function loadConfig(path = process.env.GESHER_CONFIG ?? "config.json"): AppConfig {
   const raw = readFileSync(path, "utf8").replace(/\$\{(\w+)\}/g, (_, name: string) => {
     const v = process.env[name];
     if (v === undefined) throw new Error(`Config uses \${${name}} but the environment variable is not set`);
