@@ -90,11 +90,11 @@ export function renameTools(
     {
       name: "gesher_rename",
       description:
-        "Rename a device (`device` + any of name, aliases, site, room; empty site/room removes it) " +
+        "Rename a device (`target` + any of name, aliases, site, room; empty site/room removes it) " +
         "or a place (`place` + `new_name`). Saved to Gesher's configuration.",
       risk: "write",
       input: {
-        device: z.string().optional().describe("Device to rename or move"),
+        target: z.string().optional().describe("Device to rename or move"),
         name: z.string().min(1).optional(),
         aliases: z.array(z.string()).optional(),
         site: z.string().optional().describe("Move the device to this place"),
@@ -103,7 +103,7 @@ export function renameTools(
         new_name: z.string().min(1).optional().describe("New name for `place`"),
       },
       run: async (a) => {
-        if ((a.device === undefined) === (a.place === undefined)) throw new UserError("error.rename_target");
+        if ((a.target === undefined) === (a.place === undefined)) throw new UserError("error.rename_target");
         if (a.place !== undefined) {
           if (a.new_name === undefined) throw new UserError("error.nothing_to_change");
           const from = normalizeName(a.place as string);
@@ -115,7 +115,7 @@ export function renameTools(
           commit(hits.map((entry) => ({ entry, change: { site: a.new_name as string } })));
           return { place: (a.new_name as string).trim(), devices: hits.map((d) => d.id) };
         }
-        const entry = findDevice(directory, a.device as string, { action: true });
+        const entry = findDevice(directory, a.target as string, { action: true });
         const change: NameChange = {
           ...(a.name !== undefined && { name: a.name as string }),
           ...(a.aliases !== undefined && { aliases: a.aliases as string[] }),

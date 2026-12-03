@@ -64,7 +64,7 @@ export interface PanelFilter {
   /** Connector id, e.g. "switcher". */
   provider?: string;
   kind?: string;
-  device?: string;
+  target?: string;
   /** Show the stored schedules of the shown devices. */
   schedules?: boolean;
 }
@@ -108,7 +108,7 @@ export async function collectPanel(deps: PanelDeps, filter: PanelFilter = {}): P
 
   const visible = directory.filter((d) => allowedCapabilities(d, runner).includes("status")); // what you can't read, you don't see
   const same = (a: string | undefined, b: string | undefined) => b === undefined || (a !== undefined && normalizeName(a) === normalizeName(b));
-  const one = filter.device ? findDevice(visible, filter.device).id : undefined; // throws "ambiguous" / "unknown" in the user's language
+  const one = filter.target ? findDevice(visible, filter.target).id : undefined; // throws "ambiguous" / "unknown" in the user's language
   const shown = visible.filter(
     (d) =>
       (one === undefined || d.id === one) &&
@@ -224,13 +224,13 @@ export function registerPanel(server: McpServer, deps: PanelDeps): void {
       title,
       description:
         "Show the user a panel of their devices (live state, on/off buttons, schedules) when they ask to see them. " +
-        "Filters are optional, e.g. 'the boiler's schedules' → device + schedules: true.",
+        "Filters are optional, e.g. 'the boiler's schedules' → target + schedules: true.",
       inputSchema: {
         site: z.string().optional().describe("Only this place"),
         room: z.string().optional().describe("Only this room"),
         provider: z.string().optional().describe("Only this provider (connector id or name, e.g. switcher)"),
         kind: z.string().optional().describe("Only this kind (water_heater, ac, switch, light…)"),
-        device: z.string().optional().describe("Only this device (id, name, alias or 'site / name')"),
+        target: z.string().optional().describe("Only this device (id, name, alias or 'site / name')"),
         schedules: z.boolean().optional().describe("Also show the stored schedules"),
       },
       annotations: { readOnlyHint: true },

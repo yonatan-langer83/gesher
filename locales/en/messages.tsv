@@ -11,7 +11,7 @@ safety.ac_range	The target temperature {temp}°C is outside the allowed range ({
 
 # Errors
 error.unknown_device	Unknown device "{device}". Closest names: {known}.
-error.device_required	The call arrived without a device name, so nothing was done. Usually the app dropped the details: the same call again won't help. Tell the user, or start a new chat. Devices: {known}.
+error.device_required	The call arrived without a device name, so nothing was done. Resending the same call won't help: tell the user. Devices: {known}.
 error.unknown_device_lookup	Unknown device "{device}". Use {tool} to see the available devices.
 error.duration_too_long	A schedule can last at most {max} minutes.
 error.schedule_not_confirmed	The Switcher did not confirm the schedule {start}–{stop}: it is not in the device's schedule list. Check the Switcher app before trying again, to avoid duplicates.

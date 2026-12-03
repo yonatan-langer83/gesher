@@ -252,7 +252,7 @@ function renameForm(d) {
       e.preventDefault();
       const f = new FormData(e.target);
       const aliases = String(f.get("aliases")).split(",").map((x) => x.trim()).filter(Boolean);
-      const err = await call("gesher_rename", { device: d.id, name: String(f.get("name")), site: String(f.get("site")),
+      const err = await call("gesher_rename", { target: d.id, name: String(f.get("name")), site: String(f.get("site")),
         room: String(f.get("room")), aliases, confirm: true });
       if (err) { d.error = err; render(); return; }
       editing = null; await refresh();
@@ -275,13 +275,13 @@ function filters() {
   bar.append(chip(L("all"), !any, {}));
   if (o.sites.length > 1) {
     bar.append(el("span", { class: "sep" }));
-    for (const s of o.sites) bar.append(chip(s, f.site === s, f.site === s ? { ...f, site: undefined } : { ...f, site: s, device: undefined }));
+    for (const s of o.sites) bar.append(chip(s, f.site === s, f.site === s ? { ...f, site: undefined } : { ...f, site: s, target: undefined }));
   }
   if (o.providers.length > 1) {
     bar.append(el("span", { class: "sep" }));
-    for (const p of o.providers) bar.append(chip(p.name, f.provider === p.id, f.provider === p.id ? { ...f, provider: undefined } : { ...f, provider: p.id, device: undefined }));
+    for (const p of o.providers) bar.append(chip(p.name, f.provider === p.id, f.provider === p.id ? { ...f, provider: undefined } : { ...f, provider: p.id, target: undefined }));
   }
-  if (f.device) bar.append(el("span", { class: "sep" }), chip(data.devices[0]?.name ?? f.device, true, { ...f, device: undefined, schedules: undefined }));
+  if (f.target) bar.append(el("span", { class: "sep" }), chip(data.devices[0]?.name ?? f.target, true, { ...f, target: undefined, schedules: undefined }));
   return bar;
 }
 
@@ -333,7 +333,7 @@ async function toggleSched(d) {
 
 async function loadSched(d) {
   try {
-    const r = await app.callServerTool({ name: "gesher_list_schedules", arguments: { device: d.id } });
+    const r = await app.callServerTool({ name: "gesher_list_schedules", arguments: { target: d.id } });
     if (r.isError) { d.schedules_error = r.content?.[0]?.text ?? L("error"); d.schedules = undefined; }
     else { d.schedules_error = undefined; d.schedules = JSON.parse(r.content?.[0]?.text ?? "[]"); }
   } catch (e) { d.schedules_error = String(e?.message ?? e); }
@@ -359,7 +359,7 @@ async function addSched(d, form, confirmed) {
     if (d.schedule_needs_confirm) { pending.set(key, args); render(); return; }
   }
   pending.delete(key);
-  const err = await call("gesher_create_schedule", { device: d.id, ...args, ...(confirmed && { confirm: true }) });
+  const err = await call("gesher_create_schedule", { target: d.id, ...args, ...(confirmed && { confirm: true }) });
   d.schedules_error = err ?? undefined;
   await loadSched(d);
 }
@@ -368,7 +368,7 @@ async function deleteSched(d, s, confirmed) {
   const key = `del:${d.id}:${s.schedule_id}`;
   if (!confirmed && d.schedule_needs_confirm) { pending.set(key, true); render(); return; }
   pending.delete(key);
-  const err = await call("gesher_delete_schedule", { device: d.id, schedule_id: String(s.schedule_id), ...(confirmed && { confirm: true }) });
+  const err = await call("gesher_delete_schedule", { target: d.id, schedule_id: String(s.schedule_id), ...(confirmed && { confirm: true }) });
   d.schedules_error = err ?? undefined;
   await loadSched(d);
 }
@@ -403,7 +403,7 @@ function ask(d, on) {
 
 async function switchTo(d, on, confirmed) {
   pending.delete(d.id);
-  const args = { device: d.id, on };
+  const args = { target: d.id, on };
   if (on && d.kind === "water_heater") args.minutes = minutes.get(d.id) ?? 45;
   if (confirmed) args.confirm = true;
   busy = true; render();

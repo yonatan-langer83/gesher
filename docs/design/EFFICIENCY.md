@@ -83,8 +83,13 @@ Making things shorter must never remove:
 ### R13. Reuse a fresh reading
 - A status read within 10 seconds of the last one, with no command in between, is answered from that reading, and the answer says how old it is (`age_s`). A command to any device always forces a fresh reading.
 
+### R14. No argument is called `device`
+- Found on 3 Dec 2026, after 0.5.3: the link between Claude and the user's computer uses the word "device" itself and drops an argument of that name before it reaches Gesher. Every "turn on the light" failed, while the panel (which calls Gesher directly) worked. The earlier "empty arguments" were this, not a bug in Claude Desktop.
+- The tools the AI sees by default name the device `target`. A test fails if any of them has an argument called `device`.
+- The providers' own tools (shown only with `"tools": "all"`) still use `device`; through such a link they lose it. Renaming them is a separate change.
+
 ## Not in scope
-- Fixing Claude Desktop's empty-arguments bug (not ours; we report it and make our answer clear).
+- The bridge's own use of the word "device" (not ours; we avoid it, see R14).
 - Natural-language parsing inside Gesher. The AI understands the request; Gesher matches names.
 
 ## Checklist
@@ -104,6 +109,7 @@ Making things shorter must never remove:
 | R11 | One rename tool; schedule tools stay separate | done |
 | R12 | Panel updates Claude's context | done (where the app supports it) |
 | R13 | Reuse a reading under 10 seconds old | done |
+| R14 | No argument called `device` in the default tools | done (0.5.4) |
 
 **Measured (demo home, 6 devices):**
 

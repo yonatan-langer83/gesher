@@ -14,8 +14,10 @@ import { CAPABILITIES, capabilityTools, findDevice, UserError, WEEKDAYS, type Ca
  */
 
 /**
- * Optional in the schema so that a call which lost its arguments gets Gesher's clear answer
- * ("no device name; the same call won't help") instead of a schema error. Required in practice.
+ * The argument is called `target`, never `device`: some MCP bridges (Claude's link to a user's
+ * computer, Dec 2026) use "device" themselves and drop an argument of that name before it reaches
+ * Gesher. Optional in the schema so that a call that lost it gets Gesher's clear answer instead of
+ * a schema error. Required in practice.
  */
 const DEVICE = z.string().optional().describe("Required. A device name, alias or [id] from gesher_list_devices' list; 'site / name' if two places share a name.");
 const DEVICES = z
@@ -102,11 +104,11 @@ export function registerSharedTools(server: McpServer, directory: DirectoryEntry
       description:
         "Read the state of one or several devices, any brand. state_source: measured (seen on the device), reported (vendor's service), " +
         "assumed (last infrared command, unconfirmed).",
-      inputSchema: { device: DEVICES },
+      inputSchema: { target: DEVICES },
       annotations: { readOnlyHint: true },
     },
     guarded("gesher_get_status", async (a) => {
-      const { many, hits } = resolveMany(a.device, "status", false);
+      const { many, hits } = resolveMany(a.target, "status", false);
       if (!many) return status(hits[0]!.d);
       return combine(await Promise.all(hits.map(async ({ d }) => ({ d, o: await status(d) }))));
     }),
@@ -120,14 +122,14 @@ export function registerSharedTools(server: McpServer, directory: DirectoryEntry
         "Turn one or several devices on or off, any brand; the answer includes the new state. `minutes`: automatic switch-off " +
         "(water heaters always get one, within the safety limit). May require user confirmation.",
       inputSchema: {
-        device: DEVICES,
+        target: DEVICES,
         on: z.boolean(),
         minutes: z.number().int().positive().optional().describe("Auto-off after N minutes"),
         confirm: CONFIRM,
       },
     },
     guarded("gesher_set_power", async (a) => {
-      const { many, hits } = resolveMany(a.device, "power", true);
+      const { many, hits } = resolveMany(a.target, "power", true);
       const argsFor = (call: (typeof hits)[number]["call"]) => ({
         ...call.args,
         on: a.on,
@@ -159,7 +161,7 @@ export function registerSharedTools(server: McpServer, directory: DirectoryEntry
         "Change an AC or heater, any brand: mode, target temperature (°C), fan. `on` is REQUIRED with every change " +
         "(infrared ACs can't report their state). 'Set the AC to 22' means on: true, target 22. May require user confirmation.",
       inputSchema: {
-        device: DEVICE,
+        target: DEVICE,
         on: z.boolean(),
         mode: z.enum(["cool", "heat", "fan", "dry", "auto"]).optional(),
         target_temperature_c: z.number().int().optional(),
@@ -168,8 +170,8 @@ export function registerSharedTools(server: McpServer, directory: DirectoryEntry
       },
     },
     guarded("gesher_set_climate", async (a) => {
-      const r = resolve(a.device, "climate", true);
-      const { device: _d, ...settings } = a;
+      const r = resolve(a.target, "climate", true);
+      const { target: _d, ...settings } = a;
       const defined = Object.fromEntries(Object.entries(settings).filter(([, v]) => v !== undefined));
       return runner.run(r.call.tool, { ...r.call.args, ...defined });
     }),
@@ -180,11 +182,11 @@ export function registerSharedTools(server: McpServer, directory: DirectoryEntry
     {
       title: t("tool.gesher_list_schedules.title"),
       description: "List the schedules stored on a device: schedule_id, start and end time, days, recurring, one_time.",
-      inputSchema: { device: DEVICE },
+      inputSchema: { target: DEVICE },
       annotations: { readOnlyHint: true },
     },
     guarded("gesher_list_schedules", async (a) => {
-      const r = resolve(a.device, "schedules", false);
+      const r = resolve(a.target, "schedules", false);
       return runner.run(r.call.tool, r.call.args);
     }),
   );
@@ -197,7 +199,7 @@ export function registerSharedTools(server: McpServer, directory: DirectoryEntry
         "Store a schedule on a device: on at `start` (HH:MM, local time) for `duration_minutes`. Runs ONCE by default " +
         "(today, or tomorrow if the time has passed); pass `days` ONLY when the user asks for a repeat. May require user confirmation.",
       inputSchema: {
-        device: DEVICE,
+        target: DEVICE,
         start: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).describe("24h HH:MM, e.g. 06:00"),
         duration_minutes: z.number().int().positive().optional().describe("Default: the device's default"),
         days: z.array(z.enum(WEEKDAYS)).optional().describe("Only to repeat: the weekdays"),
@@ -205,8 +207,8 @@ export function registerSharedTools(server: McpServer, directory: DirectoryEntry
       },
     },
     guarded("gesher_create_schedule", async (a) => {
-      const r = resolve(a.device, "schedules", true);
-      const { device: _d, ...rest } = a;
+      const r = resolve(a.target, "schedules", true);
+      const { target: _d, ...rest } = a;
       const defined = Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined));
       return runner.run(r.call.create.tool, { ...r.call.create.args, ...defined });
     }),
@@ -217,10 +219,10 @@ export function registerSharedTools(server: McpServer, directory: DirectoryEntry
     {
       title: t("tool.gesher_delete_schedule.title"),
       description: "Delete a stored schedule by its schedule_id (from gesher_list_schedules). May require user confirmation.",
-      inputSchema: { device: DEVICE, schedule_id: z.string(), confirm: CONFIRM },
+      inputSchema: { target: DEVICE, schedule_id: z.string(), confirm: CONFIRM },
     },
     guarded("gesher_delete_schedule", async (a) => {
-      const r = resolve(a.device, "schedules", true);
+      const r = resolve(a.target, "schedules", true);
       return runner.run(r.call.delete.tool, { ...r.call.delete.args, schedule_id: a.schedule_id, confirm: a.confirm });
     }),
   );

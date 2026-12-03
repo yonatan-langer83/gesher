@@ -246,7 +246,7 @@ test("device is required when several are configured, with a translated message"
   const { call, calls } = await connect(two);
   const r = await call("shelly_get_status", {});
   assert.equal(r.isError, true);
-  assert.equal(r.text, "הקריאה הגיעה בלי שם מכשיר, ולכן שום דבר לא בוצע. בדרך כלל האפליקציה איבדה את הפרטים: אותה קריאה שוב לא תעזור. כדאי לספר למשתמש או לפתוח שיחה חדשה. מכשירים: Dud, Lights.");
+  assert.equal(r.text, "הקריאה הגיעה בלי שם מכשיר, ולכן שום דבר לא בוצע. שליחה חוזרת של אותה קריאה לא תעזור: יש לספר למשתמש. מכשירים: Dud, Lights.");
   assert.equal(calls.length, 0);
 });
 

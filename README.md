@@ -186,6 +186,7 @@ Stated plainly, so nobody finds out the hard way:
 - **Verified on real devices:** Switcher Touch, Breeze and Power Plug. **Built against the official docs, not yet verified:** Shelly, Sensibo, SolarEdge ([help us test](docs/TESTING.md)).
 - **Schedules:** Switcher only so far. Automatic deletion of a one-time schedule needs Gesher running at that time; otherwise it is deleted at the next check.
 - **The panel** needs a client that supports MCP Apps; the floating window appears only where the client offers it.
+- **Providers' own tools and remote links.** Some links between an assistant and your computer drop an argument named `device`. Gesher's shared tools use `target` instead (since 0.5.4); the providers' own tools, shown only with `"tools": "all"`, still say `device` and may fail through such a link.
 
 ## Vision
 

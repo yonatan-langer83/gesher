@@ -9,14 +9,14 @@ Every call goes through one pipeline: policy (allow / ask / deny) → loop guard
 | Tool | What it does | Inputs | Risk |
 |---|---|---|---|
 | `gesher_list_devices` | Your devices are listed below; act on them directly with the gesher_* tools, by name or [id]. | `site`?: string, `room`?: string, `kind`?: string, `detail`?: boolean | read |
-| `gesher_rename` | Rename a device (`device` + any of name, aliases, site, room; empty site/room removes it) or a place (`place` + `new_name`). | `device`?: string, `name`?: string, `aliases`?: array, `site`?: string, `room`?: string, `place`?: string, `new_name`?: string | write, asks first |
-| `gesher_get_status` | Read the state of one or several devices, any brand. | `device`?: any | read |
-| `gesher_set_power` | Turn one or several devices on or off, any brand; the answer includes the new state. | `device`?: any, `on`: boolean, `minutes`?: integer | write, asks first |
-| `gesher_set_climate` | Change an AC or heater, any brand: mode, target temperature (°C), fan. | `device`?: string, `on`: boolean, `mode`?: cool \| heat \| fan \| dry \| auto, `target_temperature_c`?: integer, `fan_level`?: low \| medium \| high \| auto | write, asks first |
-| `gesher_list_schedules` | List the schedules stored on a device: schedule_id, start and end time, days, recurring, one_time. | `device`?: string | read |
-| `gesher_create_schedule` | Store a schedule on a device: on at `start` (HH:MM, local time) for `duration_minutes`. | `device`?: string, `start`: string, `duration_minutes`?: integer, `days`?: array | write, asks first |
-| `gesher_delete_schedule` | Delete a stored schedule by its schedule_id (from gesher_list_schedules). | `device`?: string, `schedule_id`: string | write, asks first |
-| `gesher_panel` | Show the user a panel of their devices (live state, on/off buttons, schedules) when they ask to see them. | `site`?: string, `room`?: string, `provider`?: string, `kind`?: string, `device`?: string, `schedules`?: boolean | read |
+| `gesher_rename` | Rename a device (`target` + any of name, aliases, site, room; empty site/room removes it) or a place (`place` + `new_name`). | `target`?: string, `name`?: string, `aliases`?: array, `site`?: string, `room`?: string, `place`?: string, `new_name`?: string | write, asks first |
+| `gesher_get_status` | Read the state of one or several devices, any brand. | `target`?: any | read |
+| `gesher_set_power` | Turn one or several devices on or off, any brand; the answer includes the new state. | `target`?: any, `on`: boolean, `minutes`?: integer | write, asks first |
+| `gesher_set_climate` | Change an AC or heater, any brand: mode, target temperature (°C), fan. | `target`?: string, `on`: boolean, `mode`?: cool \| heat \| fan \| dry \| auto, `target_temperature_c`?: integer, `fan_level`?: low \| medium \| high \| auto | write, asks first |
+| `gesher_list_schedules` | List the schedules stored on a device: schedule_id, start and end time, days, recurring, one_time. | `target`?: string | read |
+| `gesher_create_schedule` | Store a schedule on a device: on at `start` (HH:MM, local time) for `duration_minutes`. | `target`?: string, `start`: string, `duration_minutes`?: integer, `days`?: array | write, asks first |
+| `gesher_delete_schedule` | Delete a stored schedule by its schedule_id (from gesher_list_schedules). | `target`?: string, `schedule_id`: string | write, asks first |
+| `gesher_panel` | Show the user a panel of their devices (live state, on/off buttons, schedules) when they ask to see them. | `site`?: string, `room`?: string, `provider`?: string, `kind`?: string, `target`?: string, `schedules`?: boolean | read |
 
 ## Capabilities by provider
 

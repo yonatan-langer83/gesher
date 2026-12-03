@@ -53,7 +53,7 @@ test("budget: the tool list a chat starts with stays small, device list included
 
 test("one request, one call: 'turn on the light' needs no list and no status call (R1)", async () => {
   const { call } = await home();
-  const r = await call("gesher_set_power", { device: "Living room light", on: true, confirm: true });
+  const r = await call("gesher_set_power", { target: "Living room light", on: true, confirm: true });
   assert.equal(r.isError, false, r.text);
   const state = JSON.parse(r.text);
   assert.equal(state.on, true, "the answer carries the new state");
@@ -79,7 +79,7 @@ test("a call that lost its arguments gets one clear answer from every tool, and 
   for (const tool of ["gesher_set_power"]) {
     const r = await call(tool, { on: true, confirm: true });
     assert.equal(r.isError, true);
-    assert.match(r.text, /^The call arrived without a device name, so nothing was done\..*same call again won't help/);
+    assert.match(r.text, /^The call arrived without a device name, so nothing was done\..*Resending the same call won't help: tell the user/);
     assert.match(r.text, /Devices: Lamp\.$/);
   }
   assert.equal(requests(), 0, "with one device only, an action without a name still does nothing");
@@ -92,7 +92,7 @@ test("a call that lost its arguments gets one clear answer from every tool, and 
 
 test("an unknown name lists the closest names, so the next call can succeed (R4)", async () => {
   const { call } = await home();
-  const r = await call("gesher_set_power", { device: "living light", on: true });
+  const r = await call("gesher_set_power", { target: "living light", on: true });
   assert.equal(r.isError, true);
   assert.match(r.text, /^Unknown device "living light"\. Closest names: Living room light \(Home\)/);
   assert.equal(r.text.split(",").length <= 5, true);
@@ -100,47 +100,47 @@ test("an unknown name lists the closest names, so the next call can succeed (R4)
 
 test("the same failing call twice: the second answer says stop, the third is refused (R5)", async () => {
   const { call } = await home();
-  const first = await call("gesher_set_power", { device: "toaster", on: true });
+  const first = await call("gesher_set_power", { target: "toaster", on: true });
   assert.doesNotMatch(first.text, /Stop retrying/);
-  const second = await call("gesher_set_power", { device: "toaster", on: true });
+  const second = await call("gesher_set_power", { target: "toaster", on: true });
   assert.match(second.text, /Stop retrying and tell the user/);
   assert.equal((second.text.match(/Stop retrying/g) ?? []).length, 1, "said once");
-  const third = await call("gesher_set_power", { device: "toaster", on: true });
+  const third = await call("gesher_set_power", { target: "toaster", on: true });
   assert.equal(third.text, "This exact call has already failed twice. Stop retrying and tell the user what went wrong.");
   // A different, correct call still works.
-  assert.equal((await call("gesher_get_status", { device: "boiler" })).isError, false);
+  assert.equal((await call("gesher_get_status", { target: "boiler" })).isError, false);
 });
 
 test("several devices in one call: all resolved first, one confirmation, nothing before it (R10)", async () => {
   const { call } = await home();
-  const states = async () => (JSON.parse((await call("gesher_get_status", { device: ["living-light", "garden-pump"] })).text) as { on: boolean }[]).map((d) => d.on);
+  const states = async () => (JSON.parse((await call("gesher_get_status", { target: ["living-light", "garden-pump"] })).text) as { on: boolean }[]).map((d) => d.on);
   const before = await states();
-  const ask = await call("gesher_set_power", { device: ["Living room light", "Garden pump"], on: true });
+  const ask = await call("gesher_set_power", { target: ["Living room light", "Garden pump"], on: true });
   assert.match(ask.text, /^Confirmation needed before: .*"devices":\["Living room light","Garden pump"\]/);
   assert.deepEqual(await states(), before, "nothing switched before the confirmation");
 
   // One unknown name: nothing at all is switched.
-  const bad = await call("gesher_set_power", { device: ["Living room light", "toaster"], on: true, confirm: true });
+  const bad = await call("gesher_set_power", { target: ["Living room light", "toaster"], on: true, confirm: true });
   assert.equal(bad.isError, true);
   assert.match(bad.text, /Unknown device "toaster"/);
 
-  const done = JSON.parse((await call("gesher_set_power", { device: ["Living room light", "Garden pump"], on: true, confirm: true })).text) as { device: string; on: boolean }[];
+  const done = JSON.parse((await call("gesher_set_power", { target: ["Living room light", "Garden pump"], on: true, confirm: true })).text) as { device: string; on: boolean }[];
   assert.deepEqual(done.map((d) => [d.device, d.on]), [["living-light", true], ["garden-pump", true]]);
 
-  const many = await call("gesher_get_status", { device: Array.from({ length: 11 }, () => "boiler") });
+  const many = await call("gesher_get_status", { target: Array.from({ length: 11 }, () => "boiler") });
   assert.match(many.text, /At most 10 devices/);
 });
 
 test("a fresh reading is reused for 10 seconds, and never after a command (R13)", async () => {
   const { call, requests } = await home();
-  const first = JSON.parse((await call("gesher_get_status", { device: "Living room light" })).text);
+  const first = JSON.parse((await call("gesher_get_status", { target: "Living room light" })).text);
   assert.equal(first.age_s, undefined);
   const n = requests();
-  const again = JSON.parse((await call("gesher_get_status", { device: "Living room light" })).text);
+  const again = JSON.parse((await call("gesher_get_status", { target: "Living room light" })).text);
   assert.equal(requests(), n, "no second trip to the device");
   assert.equal(typeof again.age_s, "number");
-  await call("gesher_set_power", { device: "Garden pump", on: true, confirm: true });
-  const after = JSON.parse((await call("gesher_get_status", { device: "Living room light" })).text);
+  await call("gesher_set_power", { target: "Garden pump", on: true, confirm: true });
+  const after = JSON.parse((await call("gesher_get_status", { target: "Living room light" })).text);
   assert.equal(after.age_s, undefined, "any command forces a fresh reading");
 });
 
@@ -177,6 +177,13 @@ test("a bad name already in config.json is never shown to the AI: the id stands 
 
 test("safety does not shrink: the shared tools still ask first and keep the water-heater limit (R6)", async () => {
   const { call } = await home();
-  assert.match((await call("gesher_set_power", { device: "boiler", on: true })).text, /Confirmation needed/);
-  assert.match((await call("gesher_set_power", { device: "boiler", on: true, minutes: 500, confirm: true })).text, /refused|limit/i);
+  assert.match((await call("gesher_set_power", { target: "boiler", on: true })).text, /Confirmation needed/);
+  assert.match((await call("gesher_set_power", { target: "boiler", on: true, minutes: 500, confirm: true })).text, /refused|limit/i);
+});
+
+test("no tool the AI sees by default has an argument named `device` (some bridges drop it) (R14)", async () => {
+  const { client } = await home();
+  for (const tool of (await client.listTools()).tools) {
+    assert.ok(!("device" in (tool.inputSchema.properties ?? {})), `${tool.name} has a "device" argument`);
+  }
 });

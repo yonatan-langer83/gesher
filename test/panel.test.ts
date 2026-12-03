@@ -152,10 +152,10 @@ test("panel follows the policy: denied status hides the device, denied control h
 
 test("a click goes through the shared tool: confirmation first, then the action", async () => {
   const { client, calls } = await connect();
-  const first = (await client.callTool({ name: "gesher_set_power", arguments: { device: "boiler", on: false } })) as { content: { text: string }[] };
+  const first = (await client.callTool({ name: "gesher_set_power", arguments: { target: "boiler", on: false } })) as { content: { text: string }[] };
   assert.ok(!calls.some((c) => c.includes("turn_off")), "nothing switched before confirmation");
   assert.match(first.content[0]!.text, /confirm/i);
-  await client.callTool({ name: "gesher_set_power", arguments: { device: "boiler", on: false, confirm: true } });
+  await client.callTool({ name: "gesher_set_power", arguments: { target: "boiler", on: false, confirm: true } });
   assert.ok(calls.some((c) => c.startsWith("POST /switcher/turn_off")));
 });
 
@@ -178,35 +178,35 @@ test("shared tools: one verb for every brand, forwarded through the vendor tool'
   const call = async (name: string, args: Record<string, unknown>) =>
     (await client.callTool({ name, arguments: args })) as { content: { text: string }[]; isError?: boolean };
 
-  const st = JSON.parse((await call("gesher_get_status", { device: "Salon AC" })).content[0]!.text);
+  const st = JSON.parse((await call("gesher_get_status", { target: "Salon AC" })).content[0]!.text);
   assert.equal(st.device, "ac");
   assert.equal(st.site, "Home");
   assert.equal(st.state_source, "assumed");
 
   // climate needs confirmation like switcher_ac_set does, then sends the full command
-  const ask = await call("gesher_set_climate", { device: "ac", on: true, target_temperature_c: 22 });
+  const ask = await call("gesher_set_climate", { target: "ac", on: true, target_temperature_c: 22 });
   assert.match(ask.content[0]!.text, /confirm/i);
   assert.ok(!calls.some((c) => c.includes("control_breeze_device")));
-  const done = await call("gesher_set_climate", { device: "ac", on: true, target_temperature_c: 22, confirm: true });
+  const done = await call("gesher_set_climate", { target: "ac", on: true, target_temperature_c: 22, confirm: true });
   assert.equal(done.isError, undefined, done.content[0]!.text);
   const patch = calls.find((c) => c.startsWith("PATCH /switcher/control_breeze_device"))!;
   assert.match(patch, /"device_state":"on"/);
   assert.match(patch, /"target_temp":22/);
 
   // safety limits still apply through the shared tool
-  const hot = await call("gesher_set_climate", { device: "ac", on: true, target_temperature_c: 35, confirm: true });
+  const hot = await call("gesher_set_climate", { target: "ac", on: true, target_temperature_c: 35, confirm: true });
   assert.equal(hot.isError, true);
   assert.match(hot.content[0]!.text, /30/);
 
   // a light has no climate
-  const nope = await call("gesher_set_climate", { device: "light", on: true });
+  const nope = await call("gesher_set_climate", { target: "light", on: true });
   assert.equal(nope.isError, true);
   assert.match(nope.content[0]!.text, /climate/);
 });
 
 test("shared tools respect the policy: a denied vendor tool can't be reached through them", async () => {
   const { client } = await connect({ ...base, policy: { switcher_set_power: "deny" } });
-  const r = (await client.callTool({ name: "gesher_set_power", arguments: { device: "boiler", on: true, confirm: true } })) as { content: { text: string }[]; isError?: boolean };
+  const r = (await client.callTool({ name: "gesher_set_power", arguments: { target: "boiler", on: true, confirm: true } })) as { content: { text: string }[]; isError?: boolean };
   assert.equal(r.isError, true);
   const list = JSON.parse(((await client.callTool({ name: "gesher_list_devices", arguments: { detail: true } })) as { content: { text: string }[] }).content[0]!.text);
   assert.deepEqual(list.find((d: { id: string }) => d.id === "boiler").can, ["status", "schedules"]);
@@ -254,15 +254,15 @@ test("panel filters: by place, by provider, one device; chips get every place an
   assert.deepEqual(home.filter, { site: "home" });
   assert.deepEqual((await open({ provider: "Shelly" })).structuredContent.devices.map((d) => d.id), ["light"]);
   assert.deepEqual((await open({ provider: "switcher", kind: "ac" })).structuredContent.devices.map((d) => d.id), ["ac"]);
-  assert.deepEqual((await open({ device: "Dud" })).structuredContent.devices.map((d) => d.id), ["boiler"]);
-  const unknown = await open({ device: "garage door" });
+  assert.deepEqual((await open({ target: "Dud" })).structuredContent.devices.map((d) => d.id), ["boiler"]);
+  const unknown = await open({ target: "garage door" });
   assert.equal(unknown.isError, true);
   assert.match(unknown.content[0]!.text, /garage door/);
 });
 
 test("panel with schedules: the device's stored schedules come with it", async () => {
   const { client } = await connect();
-  const r = (await client.callTool({ name: "gesher_panel", arguments: { device: "boiler", schedules: true } })) as unknown as { structuredContent: PanelData };
+  const r = (await client.callTool({ name: "gesher_panel", arguments: { target: "boiler", schedules: true } })) as unknown as { structuredContent: PanelData };
   const boiler = r.structuredContent.devices[0]!;
   assert.equal(boiler.schedules![0]!.start_time, "06:00");
   assert.equal(boiler.schedule_needs_confirm, true);
@@ -272,22 +272,22 @@ test("shared schedule tools: list, add (once by default) and delete, with confir
   const { client, calls } = await connect();
   const call = async (name: string, args: Record<string, unknown>) =>
     (await client.callTool({ name, arguments: args })) as { content: { text: string }[]; isError?: boolean };
-  assert.equal(JSON.parse((await call("gesher_list_schedules", { device: "boiler" })).content[0]!.text).length, 1);
+  assert.equal(JSON.parse((await call("gesher_list_schedules", { target: "boiler" })).content[0]!.text).length, 1);
 
-  const ask = await call("gesher_create_schedule", { device: "boiler", start: "21:00", duration_minutes: 30 });
+  const ask = await call("gesher_create_schedule", { target: "boiler", start: "21:00", duration_minutes: 30 });
   assert.match(ask.content[0]!.text, /confirm/i);
   assert.ok(!calls.some((c) => c.includes("create_schedule")));
-  const made = await call("gesher_create_schedule", { device: "boiler", start: "21:00", duration_minutes: 30, confirm: true });
+  const made = await call("gesher_create_schedule", { target: "boiler", start: "21:00", duration_minutes: 30, confirm: true });
   assert.equal(made.isError, undefined, made.content[0]!.text);
   assert.ok(calls.some((c) => c.startsWith("POST /switcher/create_schedule") && c.includes('"start":"21:00"') && c.includes('"stop":"21:30"')));
 
-  const del = await call("gesher_delete_schedule", { device: "boiler", schedule_id: "0", confirm: true });
+  const del = await call("gesher_delete_schedule", { target: "boiler", schedule_id: "0", confirm: true });
   assert.equal(del.isError, undefined, del.content[0]!.text);
-  const left = JSON.parse((await call("gesher_list_schedules", { device: "boiler" })).content[0]!.text) as { schedule_id: string }[];
+  const left = JSON.parse((await call("gesher_list_schedules", { target: "boiler" })).content[0]!.text) as { schedule_id: string }[];
   assert.ok(!left.some((x) => x.schedule_id === "0"));
 
   // an AC has no schedules
-  const nope = await call("gesher_list_schedules", { device: "ac" });
+  const nope = await call("gesher_list_schedules", { target: "ac" });
   assert.equal(nope.isError, true);
 });
 
@@ -299,7 +299,7 @@ test("a bridge that doesn't answer gets a clear message, not 'fetch failed'", as
   const client = new Client({ name: "down", version: "0" });
   const [a, b] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(a), client.connect(b)]);
-  const r = (await client.callTool({ name: "gesher_get_status", arguments: { device: "boiler" } })) as { content: { text: string }[]; isError?: boolean };
+  const r = (await client.callTool({ name: "gesher_get_status", arguments: { target: "boiler" } })) as { content: { text: string }[]; isError?: boolean };
   assert.equal(r.isError, true);
   assert.match(r.content[0]!.text, /Docker Desktop/);
   assert.match(r.content[0]!.text, /bridge:8000/);

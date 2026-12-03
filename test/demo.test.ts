@@ -30,28 +30,28 @@ test("web demo: a visitor gets a virtual home that goes through the real tools a
     assert.match(await page.text(), /virtual home/i);
 
     const a = await visitor(base);
-    const boiler = async () => JSON.parse((await a.call("gesher_get_status", { device: "Water heater" })).content[0]!.text);
+    const boiler = async () => JSON.parse((await a.call("gesher_get_status", { target: "Water heater" })).content[0]!.text);
     assert.equal((await boiler()).on, false);
-    assert.match((await a.call("gesher_set_power", { device: "boiler", on: true, minutes: 30 })).content[0]!.text, /confirm/i);
+    assert.match((await a.call("gesher_set_power", { target: "boiler", on: true, minutes: 30 })).content[0]!.text, /confirm/i);
     assert.equal((await boiler()).on, false, "nothing happens before confirmation");
-    await a.call("gesher_set_power", { device: "boiler", on: true, minutes: 30, confirm: true });
+    await a.call("gesher_set_power", { target: "boiler", on: true, minutes: 30, confirm: true });
     const on = await boiler();
     assert.equal(on.on, true);
     assert.match(on.time_left, /^00:(29|30):/);
-    assert.equal((await a.call("gesher_set_power", { device: "boiler", on: true, minutes: 200, confirm: true })).isError, true, "90-minute limit");
+    assert.equal((await a.call("gesher_set_power", { target: "boiler", on: true, minutes: 200, confirm: true })).isError, true, "90-minute limit");
 
     // schedules: once by default, read back from the (simulated) device
-    await a.call("gesher_create_schedule", { device: "boiler", start: "23:59", duration_minutes: 30, confirm: true });
-    const list = JSON.parse((await a.call("gesher_list_schedules", { device: "boiler" })).content[0]!.text) as { start_time: string }[];
+    await a.call("gesher_create_schedule", { target: "boiler", start: "23:59", duration_minutes: 30, confirm: true });
+    const list = JSON.parse((await a.call("gesher_list_schedules", { target: "boiler" })).content[0]!.text) as { start_time: string }[];
     assert.ok(list.some((s) => s.start_time === "23:59"));
 
     // infrared AC: honest state
-    assert.equal(JSON.parse((await a.call("gesher_get_status", { device: "living-ac" })).content[0]!.text).state_source, "assumed");
+    assert.equal(JSON.parse((await a.call("gesher_get_status", { target: "living-ac" })).content[0]!.text).state_source, "assumed");
 
     // a second visitor has their own home
     const b = await visitor(base, "he");
-    assert.equal(JSON.parse((await b.call("gesher_get_status", { device: "boiler" })).content[0]!.text).on, false);
-    assert.match(JSON.parse((await b.call("gesher_get_status", { device: "boiler" })).content[0]!.text).name, /דוד/);
+    assert.equal(JSON.parse((await b.call("gesher_get_status", { target: "boiler" })).content[0]!.text).on, false);
+    assert.match(JSON.parse((await b.call("gesher_get_status", { target: "boiler" })).content[0]!.text).name, /דוד/);
 
     // the panel works over HTTP too
     const panel = (await a.client.callTool({ name: "gesher_panel", arguments: {} })) as unknown as { structuredContent: { devices: unknown[] } };
