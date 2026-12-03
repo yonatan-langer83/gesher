@@ -7,7 +7,7 @@ Thanks for helping connect devices to AI, safely.
 ## Ways to help
 
 - **Add a connector** for a device you own: [docs/CONNECTOR_GUIDE.md](docs/CONNECTOR_GUIDE.md).
-- **Test on real hardware** and report what works (model, firmware, result).
+- **Test on your device** and send a device test report: 15 minutes, read-only recording, credit in the provider's passport: [docs/TESTING.md](docs/TESTING.md).
 - **Review Hebrew** (or add a language): [docs/I18N.md](docs/I18N.md). Native-speaker reviews are especially welcome.
 - **Improve safety**: better limits, clearer confirmations, edge cases.
 

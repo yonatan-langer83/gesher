@@ -30,7 +30,7 @@
     "version": "Gen2",
     "docs": "https://shelly-api-docs.shelly.cloud/gen2/",
     "official": true,
-    "checked": "2026-12-02"
+    "checked": "2026-12-03"
   },
   "tools": [
     "shelly_list_devices",

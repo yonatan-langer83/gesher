@@ -91,11 +91,13 @@
   "devices_tested": [
     {
       "model": "Switcher Touch (030b)",
-      "date": "2026-12-02"
+      "date": "2026-12-02",
+      "tested_by": "Yonatan Langer"
     },
     {
       "model": "Switcher Breeze (0e01), Electra remote ELEC7014",
-      "date": "2026-12-02"
+      "date": "2026-12-02",
+      "tested_by": "Yonatan Langer"
     }
   ],
   "sample_config": {

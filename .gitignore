@@ -5,3 +5,4 @@ config.json
 
 # real captures: compare, then copy into providers/<id>/fixtures by hand
 providers/switcher/fixtures/captured/
+providers/*/fixtures/captured/

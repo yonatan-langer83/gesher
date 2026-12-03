@@ -50,7 +50,10 @@ export const PassportSchema = z
         fixture: z.string().nullable(),
       }),
     ),
-    devices_tested: z.array(z.object({ model: z.string(), date })),
+    /** Real devices Gesher was tested on; `tested_by` credits the person (with their consent), `report` links the issue. */
+    devices_tested: z.array(
+      z.object({ model: z.string(), date, tested_by: z.string().optional(), report: z.string().url().optional() }).strict(),
+    ),
     /** A config section with fake values; used by the tests to build the connector. */
     sample_config: z.record(z.string(), z.unknown()),
     relationship: z.string().optional(),

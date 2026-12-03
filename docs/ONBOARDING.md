@@ -84,7 +84,7 @@ Follow [CONNECTOR_GUIDE.md](CONNECTOR_GUIDE.md). In one pull request:
 ### Stage 4: verified (real device)
 
 - [ ] Run every tool on a real device; record answers (`npm run capture:<id>` where a capture script exists) and replace `DERIVED` fixtures with `REAL` ones.
-- [ ] Add each model to `devices_tested` with the date.
+- [ ] Add each model to `devices_tested` with the date, and `tested_by` / `report` when a community member tested it ([docs/TESTING.md](TESTING.md), device test report form). Devices nobody on the team owns are verified this way.
 - [ ] Every surprise becomes a row in **Quirks**, with the test that protects it.
 
 **Gate:** every endpoint has a recorded answer, at least one `REAL`.
