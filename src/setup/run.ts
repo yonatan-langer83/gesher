@@ -23,7 +23,8 @@ export function claudeDesktopConfigPath(os = platform(), env = process.env, home
 export function serverCommand(os = platform()): { command: string; args: string[] } {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
   if (existsSync(join(root, ".git"))) return { command: process.execPath, args: [join(root, "dist", "src", "index.js")] };
-  return os === "win32" ? { command: "cmd", args: ["/c", "npx", "-y", "gesher"] } : { command: "npx", args: ["-y", "gesher"] };
+  // @latest: Claude Desktop starts the newest release, not an old copy cached by npx.
+  return os === "win32" ? { command: "cmd", args: ["/c", "npx", "-y", "gesher@latest"] } : { command: "npx", args: ["-y", "gesher@latest"] };
 }
 
 /**
@@ -41,8 +42,12 @@ function lineReader() {
     closed = true;
     while (waiting.length) waiting.shift()!(null);
   });
-  const next = () =>
-    queue.length ? Promise.resolve<string | null>(queue.shift()!) : closed ? Promise.resolve(null) : new Promise<string | null>((r) => waiting.push(r));
+  const next = () => {
+    // In a terminal, only answers typed after the question count: lines pasted earlier (for example
+    // the next commands of a guide) are dropped instead of becoming names. Piped input keeps its order.
+    if (process.stdin.isTTY) queue.length = 0;
+    return queue.length ? Promise.resolve<string | null>(queue.shift()!) : closed ? Promise.resolve(null) : new Promise<string | null>((r) => waiting.push(r));
+  };
   return { next, close: () => rl.close() };
 }
 
@@ -66,6 +71,12 @@ export async function main(): Promise<void> {
       configPath: defaultConfigPath(),
       claudeConfigPath: claudeDesktopConfigPath(),
       serverCommand: serverCommand(),
+      updates: async () => {
+        const { VERSION } = await import("../server.js");
+        const r = await fetch("https://registry.npmjs.org/gesher/latest", { signal: AbortSignal.timeout(3000) });
+        const latest = ((await r.json()) as { version?: string }).version;
+        return latest ? { current: VERSION, latest, fromSource: serverCommand().command === process.execPath } : undefined;
+      },
     });
   } finally {
     input.close();

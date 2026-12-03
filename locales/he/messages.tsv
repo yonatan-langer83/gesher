@@ -171,3 +171,7 @@ setup.claude_done	בוצע. יש לסגור את Claude Desktop לגמרי (סמ
 setup.claude_manual	כדי לחבר את Claude Desktop, יש להוסיף את זה לקובץ ההגדרות שלו:\n{json}
 setup.done	הכול מוכן. אפשר לנסות ב־Claude: "מה המצב של {name}?" או "תפתח את הלוח של Gesher".
 setup.tip_switcher	טיפ: אפשר להריץ "npx gesher setup" שוב בכל זמן כדי להוסיף מכשירים.
+setup.looks_like_command	"{text}" נראה כמו פקודת מסוף, לא כמו שם. אפשר להקליד את השם, או Enter להצעה.
+setup.confirm_device	להוסיף את "{name}" ב־{where} (שמות נוספים: {aliases})?
+setup.update_npx	יש גרסה חדשה יותר של Gesher ({current} ← {latest}). להפעלה: "npx gesher@latest setup".
+setup.update_source	יש גרסה חדשה יותר של Gesher ({current} ← {latest}). בתיקיית gesher: git pull, npm ci, npm run build.

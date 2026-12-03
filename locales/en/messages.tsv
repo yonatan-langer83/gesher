@@ -170,3 +170,7 @@ setup.claude_done	Done. Quit Claude Desktop completely (tray icon, Quit) and sta
 setup.claude_manual	To connect Claude Desktop, add this to its config file:\n{json}
 setup.done	All set. Try in Claude: "What's the state of {name}?" or "Open the Gesher panel".
 setup.tip_switcher	Tip: run "npx gesher setup" again any time to add devices.
+setup.looks_like_command	"{text}" looks like a terminal command, not a name. Type the name, or press Enter for the suggestion.
+setup.confirm_device	Add "{name}" in {where} (other names: {aliases})?
+setup.update_npx	A newer Gesher is available ({current} → {latest}). Run "npx gesher@latest setup" to use it.
+setup.update_source	A newer Gesher is available ({current} → {latest}). In the gesher folder: git pull, npm ci, npm run build.

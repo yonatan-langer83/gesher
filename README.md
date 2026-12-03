@@ -181,7 +181,7 @@ Stated plainly, so nobody finds out the hard way:
 - **No remote control yet.** The hosted version will only use official routes (vendor cloud APIs or partnerships), never decoded vendor protocols or stored vendor passwords. For Switcher that means waiting for an official cloud route.
 - **Switcher goes through a community bridge** (the open source `switcher_webapi`, built on `aioswitcher`, in Docker), not an official Switcher API. One bridge address per configuration.
 - **Infrared ACs can't report their state.** Gesher shows it as *assumed* and never switches them based on memory.
-- **Verified on real devices:** Switcher Touch and Breeze. **Built against the official docs, not yet verified:** Shelly, Sensibo, SolarEdge ([help us test](docs/TESTING.md)).
+- **Verified on real devices:** Switcher Touch, Breeze and Power Plug. **Built against the official docs, not yet verified:** Shelly, Sensibo, SolarEdge ([help us test](docs/TESTING.md)).
 - **Schedules:** Switcher only so far. Automatic deletion of a one-time schedule needs Gesher running at that time; otherwise it is deleted at the next check.
 - **The panel** needs a client that supports MCP Apps; the floating window appears only where the client offers it.
 

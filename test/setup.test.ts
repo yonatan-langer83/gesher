@@ -83,10 +83,10 @@ test("setup in Hebrew: finds the Switcher, adds a Shelly by IP, writes a valid c
   const { d, said } = deps(dir, [
     "he",
     "", // add the Touch? yes
-    "דוד שמש", "", "אמבטיה", "דוד, boiler", // name, place (default בית), room, aliases
+    "דוד שמש", "", "אמבטיה", "דוד, boiler", "", // name, place (default בית), room, aliases, confirm
     "10.0.0.30", // Shelly IP
     "", // water heater? no (default)
-    "תאורת סלון", "", "סלון", "", // name, place, room, aliases
+    "תאורת סלון", "", "סלון", "", "", // name, place, room, aliases, confirm
     "", // next Shelly: skip
     "", // connect Claude? yes
   ]);
@@ -120,7 +120,7 @@ test("setup again: existing devices stay, a new address is updated, duplicate na
     "en",
     "10.0.0.30", "", // Shelly, not a water heater
     "Boiler", "Home", // taken in Home → asked again
-    "Boiler", "Office", "", "", // fine in Office
+    "Boiler", "Office", "", "", "", // fine in Office, confirmed
     "", // no more Shelly
     "n", // don't touch Claude Desktop
   ], { configPath: path });
@@ -136,7 +136,7 @@ test("setup again: existing devices stay, a new address is updated, duplicate na
 
 test("setup tells how to start the bridge when it doesn't answer", async () => {
   const dir = mkdtempSync(join(tmpdir(), "gesher-s-"));
-  const { d, said } = deps(dir, ["en", "", "Boiler", "", "", "", "", "n"], {
+  const { d, said } = deps(dir, ["en", "", "Boiler", "", "", "", "", "", "n"], {
     fetch: (async () => { throw new TypeError("fetch failed"); }) as unknown as typeof fetch,
   });
   await runSetup(d);
@@ -153,3 +153,30 @@ test("config and Claude Desktop locations per system", () => {
 function mkdirp(p: string) {
   mkdirSync(p, { recursive: true });
 }
+
+test("setup refuses pasted terminal commands as names, confirms the device, and mentions a newer version", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "gesher-s-"));
+  const { d, said } = deps(dir, [
+    "en",
+    "", // add the Touch
+    "", "git pull", "Home", "npm ci", "Bathroom", "npm run build", "", // name (default), two pasted commands refused
+    "", // confirm
+    "", // no Shelly
+    "n",
+  ], { updates: async () => ({ current: "0.5.1", latest: "0.5.2", fromSource: false }) });
+  const cfg = await runSetup(d);
+  const dev = (cfg.connectors.switcher as { devices: { name: string; site: string; room: string; aliases?: string[] }[] }).devices[0]!;
+  assert.deepEqual([dev.name, dev.site, dev.room, dev.aliases], ["Boiler", "Home", "Bathroom", undefined]);
+  assert.equal(said.filter((x) => x.includes("looks like a terminal command")).length, 3);
+  assert.ok(said.some((x) => x.includes("0.5.1 → 0.5.2") && x.includes("npx gesher@latest setup")));
+});
+
+test("versions compare by number, not as text", async () => {
+  const { newer, looksLikeCommand } = await import("../src/setup/wizard.js");
+  assert.equal(newer("0.5.10", "0.5.9"), true);
+  assert.equal(newer("0.5.2", "0.5.2"), false);
+  assert.equal(newer("0.4.9", "0.5.0"), false);
+  assert.equal(looksLikeCommand("git pull"), true);
+  assert.equal(looksLikeCommand("Gitit's room"), false);
+  assert.equal(looksLikeCommand("Node room"), false);
+});

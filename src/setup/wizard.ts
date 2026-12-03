@@ -28,6 +28,27 @@ export interface WizardDeps {
   /** How Claude Desktop should start Gesher. */
   serverCommand: { command: string; args: string[] };
   discoverySeconds?: number;
+  /** The newest published version and this one, when known (no network = undefined). */
+  updates?: () => Promise<{ current: string; latest: string; fromSource: boolean } | undefined>;
+}
+
+/** Is version a newer than b? (major.minor.patch) */
+export function newer(a: string, b: string): boolean {
+  const pa = a.split(".").map(Number), pb = b.split(".").map(Number);
+  for (let i = 0; i < 3; i++) if ((pa.at(i) ?? 0) !== (pb.at(i) ?? 0)) return (pa.at(i) ?? 0) > (pb.at(i) ?? 0);
+  return false;
+}
+
+/** Terminal commands people paste by mistake while the setup is asking for names. */
+export function looksLikeCommand(text: string): boolean {
+  const t = text.trim();
+  return (
+    /^git\s+(pull|clone|status|push|tag|checkout|fetch|log)\b/i.test(t) ||
+    /^npm\s+(ci|i|install|run|test|start|publish|login)\b/i.test(t) ||
+    /^(npx|pip|winget|docker)\s+\S/i.test(t) ||
+    /^node\s+\S+\.(m?js|cjs)\b/i.test(t) ||
+    /^cd\s+[~./\\A-Za-z]:?/.test(t) && /[\\/]/.test(t)
+  );
 }
 
 export const BRIDGE_COMMAND = "docker run -d --restart unless-stopped -p 8000:8000 --name switcher_webapi tomerfi/switcher_webapi:latest";
@@ -55,6 +76,10 @@ export async function runSetup(deps: WizardDeps): Promise<AppConfig> {
   };
 
   io.say(t("setup.welcome"));
+  const u = await deps.updates?.().catch(() => undefined);
+  if (u && newer(u.latest, u.current)) {
+    io.say(t(u.fromSource ? "setup.update_source" : "setup.update_npx", { current: u.current, latest: u.latest }));
+  }
 
   // Existing config: keep everything, add new devices.
   let cfg: AppConfig = { language: lang, connectors: {} };
@@ -67,12 +92,20 @@ export async function runSetup(deps: WizardDeps): Promise<AppConfig> {
   cfg.language = lang;
   const all = (): Named[] => Object.values(cfg.connectors).flatMap((s) => ((s as { devices?: Named[] }).devices ?? []));
 
-  /** Ask name, place, room, other names; names stay unique within a place. */
+  /** Ask until the answer isn't a pasted terminal command (that once named a place "git pull"). */
+  const askText = async (question: string, fallback: string): Promise<string> => {
+    for (;;) {
+      const a = (await io.ask(question, fallback)).trim();
+      if (!looksLikeCommand(a)) return a;
+      io.say(t("setup.looks_like_command", { text: a }));
+    }
+  };
+  /** Ask name, place, room, other names; names stay unique within a place; confirmed before it is added. */
   const naming = async (suggested: string, id: string): Promise<Named> => {
     const lastSite = all().map((d) => d.site).filter(Boolean).at(-1) ?? t("setup.default_site");
     for (;;) {
-      const name = (await io.ask(t("setup.ask_name"), suggested)).trim() || suggested;
-      const site = (await io.ask(t("setup.ask_site"), lastSite)).trim();
+      const name = (await askText(t("setup.ask_name"), suggested)) || suggested;
+      const site = await askText(t("setup.ask_site"), lastSite);
       const taken = all().some(
         (d) => normalizeName(d.site ?? "") === normalizeName(site) && [d.name, ...(d.aliases ?? [])].some((n) => n && normalizeName(n) === normalizeName(name)),
       );
@@ -80,9 +113,11 @@ export async function runSetup(deps: WizardDeps): Promise<AppConfig> {
         io.say(t("setup.name_taken", { name, site }));
         continue;
       }
-      const room = (await io.ask(t("setup.ask_room"), "")).trim();
-      const aliases = (await io.ask(t("setup.ask_aliases"), "")).split(",").map((x) => x.trim()).filter(Boolean);
-      return { id, name, ...(site && { site }), ...(room && { room }), ...(aliases.length && { aliases }) };
+      const room = await askText(t("setup.ask_room"), "");
+      const aliases = (await askText(t("setup.ask_aliases"), "")).split(",").map((x) => x.trim()).filter(Boolean);
+      const named = { id, name, ...(site && { site }), ...(room && { room }), ...(aliases.length && { aliases }) };
+      const where = [site, room].filter(Boolean).join(" / ");
+      if (await yes(t("setup.confirm_device", { name, where: where || "-", aliases: aliases.join(", ") || "-" }), true)) return named;
     }
   };
 
