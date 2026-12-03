@@ -122,3 +122,6 @@ panel.day.sun	א׳
 tool.gesher_list_schedules.title	תזמונים של מכשיר (כל מותג)
 tool.gesher_create_schedule.title	הוספת תזמון (כל מותג)
 tool.gesher_delete_schedule.title	מחיקת תזמון (כל מותג)
+error.unreachable	אין תשובה מ־{host}. כדאי לבדוק שהמכשיר דולק ומחובר לאותה רשת.
+error.switcher_bridge_unreachable	אין תשובה מהגשר של Switcher בכתובת {host}. האם Docker Desktop פועל? יש להפעיל אותו, לחכות כמה שניות ולנסות שוב.
+panel.site_count	{on} מתוך {total} פועלים

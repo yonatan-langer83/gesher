@@ -178,7 +178,7 @@ function render() {
     const all = [...rooms.values()].flat();
     const siteOn = all.filter((d) => d.on === true).length;
     root.append(el("section", { class: "site", "aria-label": site || L("other_site") },
-      el("h2", {}, site || L("other_site"), el("small", {}, `${siteOn}/${all.length} ${L("count_on")}`)),
+      el("h2", {}, site || L("other_site"), el("small", {}, L("site_count").replace("{on}", String(siteOn)).replace("{total}", String(all.length)))),
       [...rooms].map(([room, list]) => el("div", { class: "room" },
         el("h3", {}, room || L("other_room")),
         el("ul", {}, list.map(deviceRow))))));

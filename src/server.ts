@@ -17,7 +17,7 @@ import {
   type ToolDef,
 } from "./core/types.js";
 
-export const VERSION = "0.3.1";
+export const VERSION = "0.3.2";
 
 
 /** Language from config, then GESHER_LANG, then English. */

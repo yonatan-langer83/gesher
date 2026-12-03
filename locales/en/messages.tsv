@@ -121,3 +121,6 @@ panel.day.sun	Sun
 tool.gesher_list_schedules.title	Schedules of a device (any brand)
 tool.gesher_create_schedule.title	Add a schedule (any brand)
 tool.gesher_delete_schedule.title	Delete a schedule (any brand)
+error.unreachable	No answer from {host}. Check that the device is on and on the same network.
+error.switcher_bridge_unreachable	No answer from the Switcher bridge at {host}. Is Docker Desktop running? Start it, wait a few seconds, then try again.
+panel.site_count	{on} of {total} on

@@ -1,3 +1,15 @@
+import { UserError } from "./types.js";
+
+/**
+ * The device, bridge or cloud didn't answer at all (off, asleep, wrong address, other network).
+ * Connectors may catch it to add a vendor hint (e.g. "is Docker running?").
+ */
+export class UnreachableError extends UserError {
+  constructor(readonly host: string) {
+    super("error.unreachable", { host });
+  }
+}
+
 /** Small JSON-over-HTTP helper with a timeout and readable errors. */
 export async function getJson(
   fetchImpl: typeof fetch,
@@ -5,7 +17,13 @@ export async function getJson(
   init: RequestInit = {},
   timeoutMs = 8000,
 ): Promise<unknown> {
-  const res = await fetchImpl(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+  let res: Response;
+  try {
+    res = await fetchImpl(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+  } catch {
+    // Network-level failure ("fetch failed", refused, timeout): no answer to show, only where we tried.
+    throw new UnreachableError(new URL(url).host);
+  }
   const text = await res.text();
   if (!res.ok) {
     throw new Error(`HTTP ${res.status} from ${redact(url)}: ${text.slice(0, 300)}`);

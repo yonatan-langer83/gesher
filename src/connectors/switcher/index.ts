@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
-import { getJson } from "../../core/http.js";
+import { getJson, UnreachableError } from "../../core/http.js";
 import { checkBoilerMinutes, findDevice, naming, requireExplicitPower, SafetyError, UserError, type ConnectorFactory, type DeviceNaming, type ToolDef } from "../../core/types.js";
 
 /**
@@ -101,8 +101,15 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
     return `${base}/switcher/${endpoint}?${q}`;
   };
 
+  /** Every call to the bridge: a bridge that doesn't answer gets a Switcher-specific hint. */
+  const bridgeJson = (u: string, init?: RequestInit) =>
+    getJson(ctx.fetch, u, init).catch((e: unknown) => {
+      if (e instanceof UnreachableError) throw new UserError("error.switcher_bridge_unreachable", { host: e.host });
+      throw e;
+    });
+
   const status = async (d: SwitcherDevice) => {
-    const s = (await getJson(ctx.fetch, url("get_state", d))) as Record<string, unknown>;
+    const s = (await bridgeJson(url("get_state", d))) as Record<string, unknown>;
     return {
       device: d.id,
       name: d.name,
@@ -117,7 +124,7 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
 
   const lower = (v: unknown) => (typeof v === "string" ? v.toLowerCase() : v ?? null);
   const acStatus = async (d: SwitcherDevice) => {
-    const s = (await getJson(ctx.fetch, url("get_breeze_state", d))) as Record<string, unknown>;
+    const s = (await bridgeJson(url("get_breeze_state", d))) as Record<string, unknown>;
     return {
       device: d.id,
       name: d.name,
@@ -133,7 +140,7 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
   };
 
   const listSchedules = async (d: SwitcherDevice) => {
-    const list = (await getJson(ctx.fetch, url("get_schedules", d))) as Record<string, unknown>[];
+    const list = (await bridgeJson(url("get_schedules", d))) as Record<string, unknown>[];
     return list.map((x) => ({
       schedule_id: String(x.schedule_id),
       start_time: x.start_time as string,
@@ -145,7 +152,7 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
   };
 
   const deleteSchedule = async (d: SwitcherDevice, scheduleId: string) => {
-    await getJson(ctx.fetch, url("delete_schedule", d), {
+    await bridgeJson(url("delete_schedule", d), {
       method: "DELETE",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ schedule: scheduleId }),
@@ -278,7 +285,7 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
         const d = findDevice(devices, a.device as string | undefined);
         const on = a.on as boolean;
         const minutes = on ? minutesFor(d, a.minutes as number | undefined, true) : undefined;
-        await getJson(ctx.fetch, url(on ? "turn_on" : "turn_off", d), {
+        await bridgeJson(url(on ? "turn_on" : "turn_off", d), {
           method: "POST",
           headers: { "content-type": "application/json" },
           ...(on && minutes ? { body: JSON.stringify({ minutes }) } : {}),
@@ -330,7 +337,7 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
         const sendDays: Day[] = repeatDays.length > 0 ? repeatDays : today ? [] : [tomorrow];
 
         const before = new Set((await listSchedules(d)).map((x) => x.schedule_id));
-        await getJson(ctx.fetch, url("create_schedule", d), {
+        await bridgeJson(url("create_schedule", d), {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ start, stop, days: sendDays }),
@@ -429,7 +436,7 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
         if (target !== undefined) body.target_temp = target;
         if (a.fan_level !== undefined) body.fan_level = a.fan_level;
         if (a.swing !== undefined) body.thermostat_swing = a.swing ? "on" : "off";
-        await getJson(ctx.fetch, url("control_breeze_device", d), {
+        await bridgeJson(url("control_breeze_device", d), {
           method: "PATCH",
           headers: { "content-type": "application/json" },
           body: JSON.stringify(body),

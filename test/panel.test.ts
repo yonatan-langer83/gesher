@@ -163,7 +163,7 @@ test("one unreachable device shows its problem; the others still load", async ()
   const { panel } = await connect(base, { shellyDown: true });
   const { structuredContent: p } = await panel();
   const light = p.devices.find((d) => d.id === "light")!;
-  assert.match(light.error!, /ECONNREFUSED/);
+  assert.match(light.error!, /No answer from 10\.0\.0\.30/);
   assert.equal(light.on, undefined);
   assert.equal(p.devices.find((d) => d.id === "boiler")!.on, true);
 });
@@ -288,4 +288,21 @@ test("shared schedule tools: list, add (once by default) and delete, with confir
   // an AC has no schedules
   const nope = await call("gesher_list_schedules", { device: "ac" });
   assert.equal(nope.isError, true);
+});
+
+test("a bridge that doesn't answer gets a clear message, not 'fetch failed'", async () => {
+  const down = (async () => {
+    throw new TypeError("fetch failed");
+  }) as unknown as typeof fetch;
+  const server = createServer({ ...base, language: "he" }, { fetch: down, dataDir: mkdtempSync(join(tmpdir(), "gesher-d-")) });
+  const client = new Client({ name: "down", version: "0" });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  await Promise.all([server.connect(a), client.connect(b)]);
+  const r = (await client.callTool({ name: "gesher_get_status", arguments: { device: "boiler" } })) as { content: { text: string }[]; isError?: boolean };
+  assert.equal(r.isError, true);
+  assert.match(r.content[0]!.text, /Docker Desktop/);
+  assert.match(r.content[0]!.text, /bridge:8000/);
+  assert.doesNotMatch(r.content[0]!.text, /fetch failed/);
+  const p = (await client.callTool({ name: "gesher_panel", arguments: {} })) as unknown as { structuredContent: PanelData };
+  assert.match(p.structuredContent.devices.find((d) => d.id === "light")!.error!, /אין תשובה מ־10\.0\.0\.30/);
 });

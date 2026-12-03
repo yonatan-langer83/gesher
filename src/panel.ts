@@ -25,7 +25,7 @@ const LABELS = [
   "power", "current", "time_left", "room_temp", "target_temp", "mode", "error", "no_devices",
   "other_site", "other_room", "updated", "source.measured", "source.reported", "source.assumed",
   "source_hint.measured", "source_hint.reported", "source_hint.assumed",
-  "float", "float_hint", "fullscreen", "back_inline", "count_on", "count_off", "count_problem",
+  "site_count", "float", "float_hint", "fullscreen", "back_inline", "count_on", "count_off", "count_problem",
   "filter", "all", "no_match", "schedules", "hide_schedules", "no_schedules", "once", "every", "delete",
   "start", "repeat", "repeat_hint", "add_schedule",
   "day.mon", "day.tue", "day.wed", "day.thu", "day.fri", "day.sat", "day.sun",
