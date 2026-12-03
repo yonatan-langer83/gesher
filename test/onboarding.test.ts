@@ -133,4 +133,5 @@ test("one version everywhere: package.json, server.json (MCP Registry), the serv
   assert.equal(VERSION, pkg.version);
   assert.equal(pkg.mcpName, server.name, "the MCP Registry checks that mcpName matches server.json");
   assert.equal(pkg.bin.gesher, "dist/src/cli.js");
+  assert.ok(server.description.length <= 100, `server.json description: ${server.description.length} characters, the MCP Registry allows 100`);
 });
