@@ -187,3 +187,10 @@ test("no tool the AI sees by default has an argument named `device` (some bridge
     assert.ok(!("device" in (tool.inputSchema.properties ?? {})), `${tool.name} has a "device" argument`);
   }
 });
+
+test("post-quantum TLS: OpenSSL 3.5 or later offers the hybrid key exchange; older versions are reported", async () => {
+  const { pqTlsByDefault } = await import("../src/core/crypto.js");
+  for (const v of ["3.5.0", "3.5.9", "3.6.1", "4.0.0"]) assert.equal(pqTlsByDefault(v), true, v);
+  for (const v of ["3.0.15+quic", "3.4.1", "1.1.1w", ""]) assert.equal(pqTlsByDefault(v), false, v);
+  assert.equal(pqTlsByDefault(), true, `this Node (${process.versions.openssl}) should offer post-quantum TLS`);
+});

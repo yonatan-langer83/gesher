@@ -42,7 +42,7 @@ export function newer(a: string, b: string): boolean {
 
 export { looksLikeCommand } from "../core/names.js";
 
-export const BRIDGE_COMMAND = "docker run -d --restart unless-stopped -p 8000:8000 --name switcher_webapi tomerfi/switcher_webapi:latest";
+export const BRIDGE_COMMAND = "docker run -d --restart unless-stopped -p 127.0.0.1:8000:8000 --name switcher_webapi tomerfi/switcher_webapi:latest";
 const YES = new Set(["y", "yes", "כ", "כן"]);
 const NO = new Set(["n", "no", "ל", "לא"]);
 

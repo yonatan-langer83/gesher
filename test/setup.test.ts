@@ -140,7 +140,7 @@ test("setup tells how to start the bridge when it doesn't answer", async () => {
     fetch: (async () => { throw new TypeError("fetch failed"); }) as unknown as typeof fetch,
   });
   await runSetup(d);
-  assert.ok(said.some((x) => x.includes("docker run -d --restart unless-stopped -p 8000:8000")));
+  assert.ok(said.some((x) => x.includes("docker run -d --restart unless-stopped -p 127.0.0.1:8000:8000")));
 });
 
 test("config and Claude Desktop locations per system", () => {

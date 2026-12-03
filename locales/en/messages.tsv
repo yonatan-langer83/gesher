@@ -184,3 +184,4 @@ name.problem.command	"{name}" looks like a terminal command, not a name.
 name.problem.markup	"{name}" contains links or code characters; use plain text.
 name.problem.instruction	"{name}" reads like an instruction to the AI, not a name.
 panel.model_context	The user sees the Gesher panel. Current state:
+crypto.no_pq_tls	This Node.js ships OpenSSL {openssl}, which has no post-quantum key exchange, so the API keys for {connectors} travel with classical encryption only. Update Node.js (OpenSSL 3.5 or later; Node 24 LTS recommended).

@@ -71,13 +71,13 @@ switcher-discover-devices 60
 </div>
 
 ```powershell
-docker run -d --restart unless-stopped -p 8000:8000 --name switcher_webapi tomerfi/switcher_webapi:latest
+docker run -d --restart unless-stopped -p 127.0.0.1:8000:8000 --name switcher_webapi tomerfi/switcher_webapi:latest
 Invoke-RestMethod "http://localhost:8000/switcher/get_state?type=touch&id=<device_id>&ip=<ip_address>&key=<device_key>"
 ```
 
 <div dir="rtl">
 
-אמורים להופיע `state`, `power_consumption` ו־`time_left`.
+אמורים להופיע `state`, `power_consumption` ו־`time_left`. ‏`127.0.0.1` משאיר את הגשר נגיש רק מהמחשב הזה, ולא משאר הרשת.
 
 ## 5. התקנת Gesher וכתיבת קובץ ההגדרות
 

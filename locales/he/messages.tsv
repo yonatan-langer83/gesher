@@ -185,3 +185,4 @@ name.problem.command	"{name}" נראה כמו פקודת טרמינל, לא כמ
 name.problem.markup	ב-"{name}" יש קישורים או תווי קוד; יש להשתמש בטקסט רגיל.
 name.problem.instruction	"{name}" נשמע כמו הוראה ל-AI, לא כמו שם.
 panel.model_context	המשתמש רואה את לוח גשר. המצב הנוכחי:
+crypto.no_pq_tls	גרסת Node.js הזאת כוללת OpenSSL {openssl} בלי החלפת מפתחות פוסט־קוונטית, ולכן מפתחות ה־API של {connectors} עוברים בהצפנה קלאסית בלבד. כדאי לעדכן את Node.js (OpenSSL 3.5 ומעלה; מומלץ Node 24 LTS).

@@ -6,6 +6,7 @@ import { CONNECTORS } from "./connectors/index.js";
 import { resolveLimits, type AppConfig } from "./core/config.js";
 import { createTranslator, SOURCE_LANG, type Translate } from "./core/i18n.js";
 import { decide } from "./core/policy.js";
+import { pqTlsByDefault } from "./core/crypto.js";
 import { namingProblems, nameProblem } from "./core/names.js";
 import { renameTools } from "./core/rename.js";
 import { createRunner, toReply } from "./core/runner.js";
@@ -19,7 +20,10 @@ import {
   type ToolDef,
 } from "./core/types.js";
 
-export const VERSION = "0.5.4";
+/** Connectors that reach a vendor cloud over the internet (the rest stay on the local network). */
+export const CLOUD_CONNECTORS = new Set(["sensibo", "solaredge"]);
+
+export const VERSION = "0.5.5";
 
 
 /** Language from config, then GESHER_LANG, then English. */
@@ -180,6 +184,11 @@ export function createServer(cfg: AppConfig, opts: ServerOptions = {}): McpServe
     },
   );
   const { tools, directory, onNamesChanged } = buildAll(cfg, opts, t);
+  // Cloud connectors send API keys over HTTPS: say so when this Node can't do post-quantum TLS.
+  const cloud = Object.keys(cfg.connectors).filter((id) => CLOUD_CONNECTORS.has(id));
+  if (cloud.length > 0 && !pqTlsByDefault()) {
+    console.error(`gesher: ${t("crypto.no_pq_tls", { openssl: process.versions.openssl ?? "?", connectors: cloud.join(", ") })}`);
+  }
   // Names that fail the check are kept out of what the AI reads; say so once, with the fix.
   for (const d of directory) {
     for (const p of namingProblems(d)) {

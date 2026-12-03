@@ -22,6 +22,7 @@ AI-assisted contributions are welcome. AI changes who does the work, not who own
 10. **Vendor names** only to say what is supported. Feature names use our own words.
 11. **Know before you build.** New providers, device models and languages follow [docs/ONBOARDING.md](docs/ONBOARDING.md) stage by stage; the passport (`providers/<id>/passport.json`) must match the code, and `docs/API.md` must be regenerated (`npm run docs:api`).
 12. **Shared words.** Use the shared tools, capability names, input names and device kinds before inventing new ones; check [docs/API.md](docs/API.md) for conflicts.
+13. **Cryptography.** No home-made cryptography; anything new works over TLS 1.3, and a cloud connector's passport says whether the vendor negotiates the post-quantum hybrid X25519MLKEM768. See [docs/design/CRYPTOGRAPHY.md](docs/design/CRYPTOGRAPHY.md).
 
 ## Checks before every push
 

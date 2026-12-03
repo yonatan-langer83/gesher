@@ -7,7 +7,7 @@ Switcher devices (water heater switches, Touch, plugs) are controlled through th
 ## 1. Run the bridge
 
 ```bash
-docker run -d --restart unless-stopped -p 8000:8000 --name switcher_webapi tomerfi/switcher_webapi:latest
+docker run -d --restart unless-stopped -p 127.0.0.1:8000:8000 --name switcher_webapi tomerfi/switcher_webapi:latest
 ```
 
 Schedules are encoded with the **bridge's clock**. The bridge image is set to Israel time (`Asia/Jerusalem`) by default. Outside Israel, add your zone to the `docker run` command, e.g. `-e TZ=Europe/Berlin`, or the schedules run at the wrong hour.

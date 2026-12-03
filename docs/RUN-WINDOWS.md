@@ -58,11 +58,11 @@ Write down `device_id`, `device_key`, `ip_address` and the model in `device_type
 ## 4. Start the Switcher bridge
 
 ```powershell
-docker run -d --restart unless-stopped -p 8000:8000 --name switcher_webapi tomerfi/switcher_webapi:latest
+docker run -d --restart unless-stopped -p 127.0.0.1:8000:8000 --name switcher_webapi tomerfi/switcher_webapi:latest
 Invoke-RestMethod "http://localhost:8000/switcher/get_state?type=touch&id=<device_id>&ip=<ip_address>&key=<device_key>"
 ```
 
-You should see `state`, `power_consumption` and `time_left`.
+You should see `state`, `power_consumption` and `time_left`. `127.0.0.1` keeps the bridge reachable only from this computer, not from the rest of the network.
 
 ## 5. Install Gesher and write the config
 
