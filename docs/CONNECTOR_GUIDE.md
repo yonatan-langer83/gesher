@@ -63,7 +63,7 @@ tool.acme_get_status.title	מצב מכשיר Acme
 - Device config types extend `DeviceNaming` (`id`, `name`, `aliases`, `site`, `room`).
 - Look devices up with `findDevice(devices, ref)`: it accepts id, name, alias or "site / name", and refuses ambiguous names. Names only need to be unique within a site.
 - Implement `devices()` on the connector so every device appears in `gesher_list_devices` with its `kind` (from `DEVICE_KINDS` in `src/core/types.ts`).
-- In `devices()`, declare `capabilities`: which of your tools serve the shared tools. `status` (required), `power` (receives `on` and optional `minutes`), `climate` (receives `on`, `mode`, `target_temperature_c`, `fan_level`). Use the shared input names in your own tools, so the forwarding needs no translation.
+- In `devices()`, declare `capabilities`: which of your tools serve the shared tools. `status` (required), `power` (receives `on` and optional `minutes`), `climate` (receives `on`, `mode`, `target_temperature_c`, `fan_level`), `schedules` (a list tool plus `create`, receiving `start`, `duration_minutes`, `days`, and `delete`, receiving `schedule_id`). Use the shared input names in your own tools, so the forwarding needs no translation.
 - Fill `tools`, `capabilities`, `kinds` and `sample_config` in `providers/<id>/passport.json`, then run `npm run docs:api`.
 
 ## 6. Rules

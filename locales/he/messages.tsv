@@ -99,3 +99,26 @@ panel.mode.heat	חימום
 panel.mode.fan	מאוורר
 panel.mode.dry	ייבוש
 panel.mode.auto	אוטומטי
+panel.filter	סינון
+panel.all	הכול
+panel.no_match	אין מכשירים שמתאימים לסינון.
+panel.schedules	תזמונים
+panel.hide_schedules	הסתרת התזמונים
+panel.no_schedules	אין תזמונים שמורים במכשיר.
+panel.once	פעם אחת
+panel.every	בכל
+panel.delete	מחיקה
+panel.start	התחלה
+panel.repeat	חזרה בימים
+panel.repeat_hint	בלי ימים מסומנים: פועל פעם אחת (מאוחר יותר היום, או מחר אם השעה כבר עברה).
+panel.add_schedule	הוספת תזמון
+panel.day.mon	ב׳
+panel.day.tue	ג׳
+panel.day.wed	ד׳
+panel.day.thu	ה׳
+panel.day.fri	ו׳
+panel.day.sat	ש׳
+panel.day.sun	א׳
+tool.gesher_list_schedules.title	תזמונים של מכשיר (כל מותג)
+tool.gesher_create_schedule.title	הוספת תזמון (כל מותג)
+tool.gesher_delete_schedule.title	מחיקת תזמון (כל מותג)

@@ -56,7 +56,7 @@ Then create `passport.json` at stage `research`. **Gate:** all questions answere
 
 - [ ] `knowledge.md` → **Endpoints**: every request we will make, with the answer fields, units and meaning.
 - [ ] Recorded answers in `fixtures/` (from the docs or a library's code: `DERIVED`; from a device: `REAL`). No ids, IPs or keys.
-- [ ] **Capabilities**: which shared ones (`status`, `power`, `climate`) the provider supports, and which provider-only tools are still needed (e.g. schedules). New shared capability? Propose it first; it changes every provider.
+- [ ] **Capabilities**: which shared ones (`status`, `power`, `climate`, `schedules`) the provider supports, and which provider-only tools are still needed (e.g. schedules). New shared capability? Propose it first; it changes every provider.
 - [ ] **Tool names and inputs**, checked against [docs/API.md](API.md): same words for the same things (`device`, `on`, `minutes`, `target_temperature_c`). No new word where an existing one fits.
 - [ ] Risk level and safety limits for each tool.
 - [ ] Texts needed (titles, errors), listed by key.
@@ -110,7 +110,7 @@ Smaller loop, same rule (know, then build):
 
 ## A new language
 
-- [ ] `locales/<code>/language.json`: name, native name, direction (`ltr`/`rtl`), status `draft`, style guide.
+- [ ] `locales/<code>/language.json`: name, native name, direction (`ltr`/`rtl`), first day of the week, status `draft`, style guide.
 - [ ] `locales/<code>/messages.tsv` with **every** key (the tests compare with English).
 - [ ] A style guide (`docs/STYLE-<code>.md`) for tone and grammar choices, like the Hebrew one (gender-neutral forms).
 - [ ] Mark AI-written rows in `ATTRIBUTION.md`; status becomes `reviewed` only after a native speaker reviewed it (`reviewed_by`).
@@ -122,7 +122,7 @@ Docs translations follow the same pattern: README, CONTRIBUTING, CONNECTOR_GUIDE
 
 ```
 AI / panel click
-  → shared tool (gesher_get_status | gesher_set_power | gesher_set_climate)   one verb for every brand
+  → shared tool (gesher_get_status | gesher_set_power | gesher_set_climate | gesher_*_schedule…)   one verb for every brand
      or provider tool (switcher_create_schedule …)                              what only one brand has
   → runner: policy → loop guard → confirmation → input check                    src/core/runner.ts
   → connector tool (limits inside) → provider API                              src/connectors/<id>/

@@ -36,7 +36,7 @@
 - סוגי ההגדרות של המכשירים יורשים את `DeviceNaming` (`id`, `name`, `aliases`, `site`, `room`).
 - מחפשים מכשיר עם `findDevice(devices, ref)`: הוא מקבל מזהה, שם, כינוי או "אתר / שם", ומסרב לשם שמתאים לכמה מכשירים. שמות צריכים להיות ייחודיים רק בתוך אתר.
 - מממשים `devices()` במחבר, כדי שכל מכשיר יופיע ב־`gesher_list_devices` עם הסוג שלו (`kind`, מתוך `DEVICE_KINDS` ב־`src/core/types.ts`).
-- ב־`devices()` מצהירים על `capabilities`: אילו מהכלים של המחבר משרתים את הכלים המשותפים. `status` (חובה), `power` (מקבל `on` ו־`minutes` אופציונלי), `climate` (מקבל `on`, ‏`mode`, ‏`target_temperature_c`, ‏`fan_level`). משתמשים באותם שמות קלט גם בכלים של המחבר, כך שההעברה לא צריכה תרגום.
+- ב־`devices()` מצהירים על `capabilities`: אילו מהכלים של המחבר משרתים את הכלים המשותפים. `status` (חובה), `power` (מקבל `on` ו־`minutes` אופציונלי), `climate` (מקבל `on`, ‏`mode`, ‏`target_temperature_c`, ‏`fan_level`), ‏`schedules` (כלי רשימה, ועוד `create` שמקבל `start`, ‏`duration_minutes`, ‏`days`, ו־`delete` שמקבל `schedule_id`). משתמשים באותם שמות קלט גם בכלים של המחבר, כך שההעברה לא צריכה תרגום.
 - ממלאים `tools`, ‏`capabilities`, ‏`kinds` ו־`sample_config` ב־`providers/<id>/passport.json`, ומריצים `npm run docs:api`.
 
 ## 6. כללים

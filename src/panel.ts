@@ -6,7 +6,8 @@ import { registerAppResource, registerAppTool, RESOURCE_MIME_TYPE } from "@model
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { languageInfo, type Translate } from "./core/i18n.js";
 import type { Runner } from "./core/runner.js";
-import { DEVICE_KINDS, type Capability, type DirectoryEntry } from "./core/types.js";
+import { z } from "zod";
+import { DEVICE_KINDS, findDevice, normalizeName, type Capability, type DirectoryEntry } from "./core/types.js";
 import { allowedCapabilities, readStatus } from "./shared-tools.js";
 
 /**
@@ -25,6 +26,9 @@ const LABELS = [
   "other_site", "other_room", "updated", "source.measured", "source.reported", "source.assumed",
   "source_hint.measured", "source_hint.reported", "source_hint.assumed",
   "float", "float_hint", "fullscreen", "back_inline", "count_on", "count_off", "count_problem",
+  "filter", "all", "no_match", "schedules", "hide_schedules", "no_schedules", "once", "every", "delete",
+  "start", "repeat", "repeat_hint", "add_schedule",
+  "day.mon", "day.tue", "day.wed", "day.thu", "day.fri", "day.sat", "day.sun",
 ];
 
 export interface PanelDevice {
@@ -42,14 +46,36 @@ export interface PanelDevice {
   can: Capability[];
   /** Switching asks for confirmation first (policy "ask"). */
   needs_confirm: boolean;
+  vendor?: string;
+  /** Adding or deleting a schedule asks for confirmation first. */
+  schedule_needs_confirm?: boolean;
+  /** Loaded when the panel is opened with `schedules: true`. */
+  schedules?: Record<string, unknown>[];
+  schedules_error?: string;
+}
+
+/** What the panel shows. Empty = everything the user may see. */
+export interface PanelFilter {
+  site?: string;
+  room?: string;
+  /** Connector id, e.g. "switcher". */
+  provider?: string;
+  kind?: string;
+  device?: string;
+  /** Show the stored schedules of the shown devices. */
+  schedules?: boolean;
 }
 
 export interface PanelData {
   language: string;
   dir: "rtl" | "ltr";
+  week_starts: string;
   labels: Record<string, string>;
   devices: PanelDevice[];
   updated: string;
+  filter: PanelFilter;
+  /** For the filter chips: every place and provider the user may see. */
+  options: { sites: string[]; providers: { id: string; name: string }[] };
 }
 
 interface PanelDeps {
@@ -70,17 +96,32 @@ const DETAILS: [string, string][] = [
   ["mode", "mode"],
 ];
 
-export async function collectPanel(deps: PanelDeps): Promise<PanelData> {
+export async function collectPanel(deps: PanelDeps, filter: PanelFilter = {}): Promise<PanelData> {
   const { directory, runner, t, language } = deps;
   const labels: Record<string, string> = {};
   for (const k of LABELS) labels[k] = t(`panel.${k}`);
   for (const k of DEVICE_KINDS) labels[`kind.${k}`] = t(`panel.kind.${k}`);
   for (const m of AC_MODES) labels[`mode.${m}`] = t(`panel.mode.${m}`);
 
+  const visible = directory.filter((d) => allowedCapabilities(d, runner).includes("status")); // what you can't read, you don't see
+  const same = (a: string | undefined, b: string | undefined) => b === undefined || (a !== undefined && normalizeName(a) === normalizeName(b));
+  const one = filter.device ? findDevice(visible, filter.device).id : undefined; // throws "ambiguous" / "unknown" in the user's language
+  const shown = visible.filter(
+    (d) =>
+      (one === undefined || d.id === one) &&
+      same(d.site, filter.site) &&
+      same(d.room, filter.room) &&
+      (filter.provider === undefined || d.connector === filter.provider.toLowerCase() || same(d.vendor, filter.provider)) &&
+      (filter.kind === undefined || d.kind === filter.kind),
+  );
+  const options = {
+    sites: [...new Set(visible.map((d) => d.site).filter((x): x is string => x !== undefined))].sort((a, b) => a.localeCompare(b, "he")),
+    providers: [...new Map(visible.map((d) => [d.connector, d.vendor ?? d.connector])).entries()].map(([id, name]) => ({ id, name })),
+  };
+
   const devices: PanelDevice[] = [];
-  for (const d of directory) {
+  for (const d of shown) {
     const can = allowedCapabilities(d, runner);
-    if (!can.includes("status")) continue; // what you can't read, you don't see
     const power = d.capabilities?.power;
     const card: PanelDevice = {
       id: d.id,
@@ -92,7 +133,17 @@ export async function collectPanel(deps: PanelDeps): Promise<PanelData> {
       details: {},
       can,
       needs_confirm: power !== undefined && runner.decision(power.tool) === "ask",
+      ...(d.vendor !== undefined && { vendor: d.vendor }),
     };
+    if (can.includes("schedules")) {
+      card.schedule_needs_confirm = runner.decision(d.capabilities!.schedules!.create.tool) === "ask";
+    }
+    if (filter.schedules && can.includes("schedules")) {
+      const list = d.capabilities!.schedules!;
+      const o = await runner.run(list.tool, list.args, { loopGuard: false });
+      if (o.kind === "ok" && Array.isArray(o.data)) card.schedules = o.data as Record<string, unknown>[];
+      else card.schedules_error = o.kind === "ok" ? "?" : o.text;
+    }
     const o = await readStatus(d, runner, { loopGuard: false }); // refreshing is never a loop
     if (o.kind === "ok") {
       const s = o.data as Record<string, unknown>;
@@ -112,9 +163,12 @@ export async function collectPanel(deps: PanelDeps): Promise<PanelData> {
   return {
     language,
     dir: languageInfo(language).dir,
+    week_starts: languageInfo(language).week_starts,
     labels,
     devices,
     updated: (deps.now ?? (() => new Date()))().toISOString(),
+    filter,
+    options,
   };
 }
 
@@ -163,15 +217,29 @@ export function registerPanel(server: McpServer, deps: PanelDeps): void {
     {
       title,
       description:
-        "Open the Gesher panel: a visual overview of all devices by site and room, with live state, " +
-        "where the state comes from (measured / reported / assumed), and on/off buttons. " +
-        "Use it when the user asks to see or open their devices, home or office.",
-      inputSchema: {},
+        "Open the Gesher panel: a visual overview of devices by site and room, with live state, " +
+        "where the state comes from (measured / reported / assumed), on/off buttons and schedules. " +
+        "Use it when the user asks to see or open their devices, home or office. Every filter is optional: " +
+        "'panel for the Haifa office' → site; 'only Switcher' → provider; 'the boiler's schedules' → device + schedules: true.",
+      inputSchema: {
+        site: z.string().optional().describe("Only this place"),
+        room: z.string().optional().describe("Only this room"),
+        provider: z.string().optional().describe("Only this provider (connector id or name, e.g. switcher)"),
+        kind: z.string().optional().describe("Only this kind (water_heater, ac, switch, light…)"),
+        device: z.string().optional().describe("Only this device (id, name, alias or 'site / name')"),
+        schedules: z.boolean().optional().describe("Also show the stored schedules"),
+      },
       annotations: { readOnlyHint: true },
       _meta: { ui: { resourceUri: PANEL_URI } },
     },
-    async () => {
-      const data = await collectPanel(deps);
+    async (args: PanelFilter) => {
+      const filter = Object.fromEntries(Object.entries(args).filter(([, v]) => v !== undefined && v !== "")) as PanelFilter;
+      let data: PanelData;
+      try {
+        data = await collectPanel(deps, filter);
+      } catch (e) {
+        return { content: [{ type: "text" as const, text: deps.runner.explain(e) }], isError: true };
+      }
       return {
         content: [{ type: "text", text: deps.t("panel.summary", { count: String(data.devices.length) }) }],
         structuredContent: data as unknown as Record<string, unknown>,

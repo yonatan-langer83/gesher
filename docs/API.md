@@ -12,16 +12,19 @@ Every call goes through one pipeline: policy (allow / ask / deny) → loop guard
 | `gesher_get_status` | Read the state of ANY device, whatever the brand: on/off, live values, and state_source (measured = seen on the device; reported = the vendor's service says so; assumed = last infrared command, unconfirmed). | `device`: string | read |
 | `gesher_set_power` | Turn ANY device on or off, whatever the brand. | `device`: string, `on`: boolean, `minutes`?: integer | write, asks first |
 | `gesher_set_climate` | Change an AC or heater, whatever the brand: mode, target temperature (°C), fan. | `device`: string, `on`: boolean, `mode`?: cool \| heat \| fan \| dry \| auto, `target_temperature_c`?: integer, `fan_level`?: low \| medium \| high \| auto | write, asks first |
-| `gesher_panel` | Open the Gesher panel: a visual overview of all devices by site and room, with live state, where the state comes from (measured / reported / assumed), and on/off buttons. | – | read |
+| `gesher_list_schedules` | List the schedules stored on a device (any brand that supports them): schedule_id, start_time, end_time, duration, days, recurring, one_time. | `device`: string | read |
+| `gesher_create_schedule` | Store a schedule on a device (any brand that supports them): switch on at `start` (HH:MM, local time) for `duration_minutes`. | `device`: string, `start`: string, `duration_minutes`?: integer, `days`?: array | write, asks first |
+| `gesher_delete_schedule` | Delete a stored schedule by its schedule_id (from gesher_list_schedules). | `device`: string, `schedule_id`: string | write, asks first |
+| `gesher_panel` | Open the Gesher panel: a visual overview of devices by site and room, with live state, where the state comes from (measured / reported / assumed), on/off buttons and schedules. | `site`?: string, `room`?: string, `provider`?: string, `kind`?: string, `device`?: string, `schedules`?: boolean | read |
 
 ## Capabilities by provider
 
-| Provider | Stage | Access | status | power | climate |
-|---|---|---|---|---|---|
-| Sensibo | build | cloud | yes | yes | yes |
-| Shelly | build | local | yes | yes | – |
-| SolarEdge | build | cloud | – | – | – |
-| Switcher | verified | local-bridge | yes | yes | yes |
+| Provider | Stage | Access | status | power | climate | schedules |
+|---|---|---|---|---|---|---|
+| Sensibo | build | cloud | yes | yes | yes | – |
+| Shelly | build | local | yes | yes | – | – |
+| SolarEdge | build | cloud | – | – | – | – |
+| Switcher | verified | local-bridge | yes | yes | yes | yes |
 
 ## Sensibo (`sensibo_*`)
 

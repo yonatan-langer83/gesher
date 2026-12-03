@@ -98,3 +98,26 @@ panel.mode.heat	heat
 panel.mode.fan	fan
 panel.mode.dry	dry
 panel.mode.auto	auto
+panel.filter	Filter
+panel.all	All
+panel.no_match	No devices match this filter.
+panel.schedules	Schedules
+panel.hide_schedules	Hide schedules
+panel.no_schedules	No schedules stored on this device.
+panel.once	Once
+panel.every	Every
+panel.delete	Delete
+panel.start	Start
+panel.repeat	Repeat on
+panel.repeat_hint	No days selected: runs once (later today, or tomorrow if the time has passed).
+panel.add_schedule	Add schedule
+panel.day.mon	Mon
+panel.day.tue	Tue
+panel.day.wed	Wed
+panel.day.thu	Thu
+panel.day.fri	Fri
+panel.day.sat	Sat
+panel.day.sun	Sun
+tool.gesher_list_schedules.title	Schedules of a device (any brand)
+tool.gesher_create_schedule.title	Add a schedule (any brand)
+tool.gesher_delete_schedule.title	Delete a schedule (any brand)

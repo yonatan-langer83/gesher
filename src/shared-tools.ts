@@ -2,7 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { toReply, type Outcome, type Runner } from "./core/runner.js";
 import type { Translate } from "./core/i18n.js";
-import { CAPABILITIES, findDevice, type Capability, type DirectoryEntry } from "./core/types.js";
+import { CAPABILITIES, capabilityTools, findDevice, WEEKDAYS, type Capabilities, type Capability, type DirectoryEntry } from "./core/types.js";
 
 /**
  * Shared tools: one tool per capability, for every brand. The AI learns three verbs instead of
@@ -35,12 +35,12 @@ export async function readStatus(d: DirectoryEntry, runner: Runner, opts: { loop
 }
 
 export function registerSharedTools(server: McpServer, directory: DirectoryEntry[], runner: Runner, t: Translate): void {
-  const resolve = (ref: string, capability: Capability) => {
+  const resolve = <C extends Capability>(ref: string, capability: C) => {
     const d = findDevice(directory, ref);
     if (!allowedCapabilities(d, runner).includes(capability)) {
       return { error: t("error.capability_missing", { device: d.name ?? d.id, capability }) };
     }
-    return { d, call: d.capabilities![capability]! };
+    return { d, call: d.capabilities![capability] as NonNullable<Capabilities[C]> };
   };
   const guarded = (fn: (a: Record<string, unknown>) => Promise<Outcome>) => async (a: Record<string, unknown>) => {
     try {
@@ -115,11 +115,65 @@ export function registerSharedTools(server: McpServer, directory: DirectoryEntry
       return runner.run(r.call.tool, { ...r.call.args, ...defined });
     }),
   );
+
+  server.registerTool(
+    "gesher_list_schedules",
+    {
+      title: t("tool.gesher_list_schedules.title"),
+      description:
+        "List the schedules stored on a device (any brand that supports them): schedule_id, start_time, end_time, duration, days, " +
+        "recurring, one_time. Use gesher_list_devices to see which devices `can` 'schedules'.",
+      inputSchema: { device: DEVICE },
+      annotations: { readOnlyHint: true },
+    },
+    guarded(async (a) => {
+      const r = resolve(String(a.device), "schedules");
+      if ("error" in r) return { kind: "error", text: r.error! };
+      return runner.run(r.call.tool, r.call.args);
+    }),
+  );
+
+  server.registerTool(
+    "gesher_create_schedule",
+    {
+      title: t("tool.gesher_create_schedule.title"),
+      description:
+        "Store a schedule on a device (any brand that supports them): switch on at `start` (HH:MM, local time) for `duration_minutes`. " +
+        "Runs ONCE by default (later today, or tomorrow if the time has passed). Pass `days` ONLY when the user asks for a repeat. " +
+        "May require user confirmation.",
+      inputSchema: {
+        device: DEVICE,
+        start: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).describe("24h HH:MM, e.g. 06:00"),
+        duration_minutes: z.number().int().positive().optional().describe("How long to stay on (default: the device's default)"),
+        days: z.array(z.enum(WEEKDAYS)).optional().describe("Only to repeat: the weekdays"),
+        confirm: CONFIRM,
+      },
+    },
+    guarded(async (a) => {
+      const r = resolve(String(a.device), "schedules");
+      if ("error" in r) return { kind: "error", text: r.error! };
+      const { device: _d, ...rest } = a;
+      const defined = Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== undefined));
+      return runner.run(r.call.create.tool, { ...r.call.create.args, ...defined });
+    }),
+  );
+
+  server.registerTool(
+    "gesher_delete_schedule",
+    {
+      title: t("tool.gesher_delete_schedule.title"),
+      description: "Delete a stored schedule by its schedule_id (from gesher_list_schedules). May require user confirmation.",
+      inputSchema: { device: DEVICE, schedule_id: z.string(), confirm: CONFIRM },
+    },
+    guarded(async (a) => {
+      const r = resolve(String(a.device), "schedules");
+      if ("error" in r) return { kind: "error", text: r.error! };
+      return runner.run(r.call.delete.tool, { ...r.call.delete.args, schedule_id: a.schedule_id, confirm: a.confirm });
+    }),
+  );
 }
 
 /** Connector tools fully covered by a shared capability; hidden from the AI in "core" mode. */
 export function coveredTools(directory: DirectoryEntry[]): Set<string> {
-  const names = new Set<string>();
-  for (const d of directory) for (const c of CAPABILITIES) if (d.capabilities?.[c]) names.add(d.capabilities[c]!.tool);
-  return names;
+  return new Set(directory.flatMap((d) => capabilityTools(d.capabilities)));
 }

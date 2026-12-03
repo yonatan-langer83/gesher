@@ -73,7 +73,32 @@
   .legend { margin-top: 4px; color: var(--muted); font-size: 12.5px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
   .legend span { display: inline-flex; align-items: center; gap: 6px; }
   .legend .mark { width: 11px; height: 11px; }
+  /* Filters: one row of chips per dimension; the active one is filled. */
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; align-items: center; }
+  .chip { border-radius: 999px; padding: 3px 11px; font-size: 13px; }
+  .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  .filters .sep { width: 1px; height: 18px; background: var(--line); margin: 0 4px; }
+  button.link { border: 0; background: none; padding: 2px 0; color: var(--live); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+
+  /* Schedules open under the device, inside the same block. */
+  .sched { grid-column: 2 / 4; margin-top: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--well); }
+  .sched ol { list-style: none; margin: 0 0 8px; padding: 0; }
+  .sched li { display: flex; align-items: center; gap: 10px; padding: 5px 0; font-size: 13.5px; }
+  .sched li + li { border-top: 1px dashed var(--line); }
+  .sched .when { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .sched .rep { color: var(--muted); }
+  .sched li button { margin-inline-start: auto; }
+  .sched form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; }
+  .sched input[type="time"] { font: inherit; font-size: 13.5px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); }
+  .days { display: inline-flex; gap: 3px; }
+  .days label { display: inline-flex; }
+  .days input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .days span { border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; font-size: 12.5px; cursor: pointer; background: var(--paper); }
+  .days input:checked + span { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .days input:focus-visible + span { outline: 2px solid var(--live); outline-offset: 1px; }
+  .muted { color: var(--muted); font-size: 13px; }
   @media (max-width: 460px) {
+    .sched { grid-column: 1 / 3; }
     li.device { grid-template-columns: 20px 1fr; }
     .actions { grid-row: auto; grid-column: 2; order: 1; padding-top: 4px; }
   }
@@ -91,6 +116,8 @@ let busy = false;
 let host = null; // host context: theme, display modes
 const pending = new Map(); // device id -> wanted on/off awaiting confirmation
 const minutes = new Map();
+const openSched = new Set(); // device ids with schedules open
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 const L = (k) => (data && data.labels[k]) || k;
 const el = (tag, attrs = {}, ...kids) => {
@@ -121,9 +148,12 @@ function render() {
       modes.includes("pip") ? el("button", { onclick: () => show("pip"), title: L("float_hint") }, L("float")) : null,
       modes.includes("fullscreen") ? el("button", { onclick: () => show("fullscreen") }, L("fullscreen")) : null,
       (host?.displayMode === "pip" || host?.displayMode === "fullscreen") ? el("button", { onclick: () => show("inline") }, L("back_inline")) : null,
-      el("button", { onclick: refresh, disabled: busy }, L("refresh")))));
+      el("button", { onclick: () => refresh(), disabled: busy }, L("refresh")))));
 
-  if (data.devices.length === 0) { root.append(el("p", { class: "empty" }, L("no_devices"))); return; }
+  if (data.devices.length === 0) {
+    root.append(filters(), el("p", { class: "empty" }, L(Object.keys(data.filter ?? {}).length ? "no_match" : "no_devices")));
+    return;
+  }
 
   const on = data.devices.filter((d) => d.on === true).length;
   const bad = data.devices.filter((d) => d.error).length;
@@ -132,6 +162,8 @@ function render() {
     el("span", {}, el("b", {}, String(data.devices.length - on - bad)), ` ${L("count_off")}`),
     bad ? el("span", { class: "bad" }, el("b", {}, String(bad)), ` ${L("count_problem")}`) : null,
     el("span", {}, `${L("updated")} ${time}`)));
+
+  root.append(filters());
 
   const sites = new Map();
   for (const d of data.devices) {
@@ -180,7 +212,119 @@ function deviceRow(d) {
         ? el("span", { class: `state ${src}`, title: L(`source_hint.${src}`) }, el("b", {}, stateText), ` (${L(`source.${src}`)})`)
         : el("span", { class: "state" }, el("b", {}, stateText)),
       facts),
-    d.error ? el("div", { class: "err", role: "status" }, d.error) : null);
+    d.error ? el("div", { class: "err", role: "status" }, d.error) : null,
+    d.can.includes("schedules")
+      ? el("div", { class: "facts" }, el("button", { class: "link", "aria-expanded": String(openSched.has(d.id)), onclick: () => toggleSched(d) },
+          openSched.has(d.id) ? L("hide_schedules") : L("schedules")))
+      : null,
+    openSched.has(d.id) ? schedules(d) : null);
+}
+
+function filters() {
+  const f = data.filter ?? {};
+  const o = data.options ?? { sites: [], providers: [] };
+  const chip = (label, active, next) => el("button", { class: "chip", "aria-pressed": String(active), disabled: busy, onclick: () => refresh(next) }, label);
+  const bar = el("div", { class: "filters", role: "group", "aria-label": L("filter") });
+  const any = Object.keys(f).length > 0;
+  bar.append(chip(L("all"), !any, {}));
+  if (o.sites.length > 1) {
+    bar.append(el("span", { class: "sep" }));
+    for (const s of o.sites) bar.append(chip(s, f.site === s, f.site === s ? { ...f, site: undefined } : { ...f, site: s, device: undefined }));
+  }
+  if (o.providers.length > 1) {
+    bar.append(el("span", { class: "sep" }));
+    for (const p of o.providers) bar.append(chip(p.name, f.provider === p.id, f.provider === p.id ? { ...f, provider: undefined } : { ...f, provider: p.id, device: undefined }));
+  }
+  if (f.device) bar.append(el("span", { class: "sep" }), chip(data.devices[0]?.name ?? f.device, true, { ...f, device: undefined, schedules: undefined }));
+  return bar;
+}
+
+/** Weekdays in the order people of this language expect (Sunday first in Hebrew). */
+const week = () => {
+  const start = DAYS.findIndex((x) => x.toLowerCase() === (data?.week_starts ?? "monday"));
+  return [...DAYS.slice(start), ...DAYS.slice(0, start)];
+};
+const dayShort = (day) => L(`day.${day.toLowerCase().slice(0, 3)}`);
+
+function schedules(d) {
+  const box = el("div", { class: "sched" });
+  if (d.schedules_error) box.append(el("p", { class: "err" }, d.schedules_error));
+  else if (!d.schedules) box.append(el("p", { class: "muted" }, "…"));
+  else if (d.schedules.length === 0) box.append(el("p", { class: "muted" }, L("no_schedules")));
+  else box.append(el("ol", {}, d.schedules.map((s) => {
+    const key = `del:${d.id}:${s.schedule_id}`;
+    const stored = (s.days ?? []).map((x) => String(x).toLowerCase());
+    const days = week().filter((x) => stored.includes(x.toLowerCase())).map(dayShort).join(" ");
+    return el("li", {},
+      el("span", { class: "when" }, el("bdi", { dir: "ltr" }, `${s.start_time}–${s.end_time}`)),
+      el("span", { class: "rep" }, s.one_time ? L("once") : `${L("every")} ${days}`),
+      pending.has(key)
+        ? el("span", {}, el("button", { class: "go", disabled: busy, onclick: () => deleteSched(d, s, true) }, L("confirm")), " ",
+            el("button", { disabled: busy, onclick: () => { pending.delete(key); render(); } }, L("cancel")))
+        : el("button", { disabled: busy, onclick: () => deleteSched(d, s, false) }, L("delete")));
+  })));
+
+  const ask = pending.get(`add:${d.id}`);
+  const form = el("form", { onsubmit: (e) => { e.preventDefault(); addSched(d, e.target, false); } },
+    el("label", {}, `${L("start")} `, el("input", { type: "time", name: "start", required: true, value: ask?.start ?? "06:00" })),
+    el("select", { name: "minutes", "aria-label": L("minutes") },
+      [15, 30, 45, 60, 90].map((m) => el("option", { value: m, selected: (ask?.duration_minutes ?? 45) === m }, `${m}′`))),
+    el("span", { class: "days", role: "group", "aria-label": L("repeat") },
+      week().map((day) => el("label", {}, el("input", { type: "checkbox", name: "day", value: day, checked: ask?.days?.includes(day) }), el("span", {}, dayShort(day))))),
+    ask
+      ? el("span", {}, el("button", { type: "button", class: "go", disabled: busy, onclick: () => addSched(d, null, true) }, L("confirm")), " ",
+          el("button", { type: "button", disabled: busy, onclick: () => { pending.delete(`add:${d.id}`); render(); } }, L("cancel")))
+      : el("button", { type: "submit", disabled: busy }, L("add_schedule")));
+  box.append(form, el("p", { class: "muted" }, L("repeat_hint")));
+  return box;
+}
+
+async function toggleSched(d) {
+  if (openSched.has(d.id)) { openSched.delete(d.id); render(); return; }
+  openSched.add(d.id); render();
+  await loadSched(d);
+}
+
+async function loadSched(d) {
+  try {
+    const r = await app.callServerTool({ name: "gesher_list_schedules", arguments: { device: d.id } });
+    if (r.isError) { d.schedules_error = r.content?.[0]?.text ?? L("error"); d.schedules = undefined; }
+    else { d.schedules_error = undefined; d.schedules = JSON.parse(r.content?.[0]?.text ?? "[]"); }
+  } catch (e) { d.schedules_error = String(e?.message ?? e); }
+  render();
+}
+
+async function call(name, args) {
+  busy = true; render();
+  try {
+    const r = await app.callServerTool({ name, arguments: args });
+    return r.isError ? (r.content?.[0]?.text ?? L("error")) : null;
+  } catch (e) { return String(e?.message ?? e); }
+  finally { busy = false; }
+}
+
+async function addSched(d, form, confirmed) {
+  const key = `add:${d.id}`;
+  let args = pending.get(key);
+  if (!confirmed) {
+    const fd = new FormData(form);
+    const days = fd.getAll("day");
+    args = { start: String(fd.get("start")), duration_minutes: Number(fd.get("minutes")), ...(days.length && { days }) };
+    if (d.schedule_needs_confirm) { pending.set(key, args); render(); return; }
+  }
+  pending.delete(key);
+  const err = await call("gesher_create_schedule", { device: d.id, ...args, ...(confirmed && { confirm: true }) });
+  d.schedules_error = err ?? undefined;
+  await loadSched(d);
+}
+
+async function deleteSched(d, s, confirmed) {
+  const key = `del:${d.id}:${s.schedule_id}`;
+  if (!confirmed && d.schedule_needs_confirm) { pending.set(key, true); render(); return; }
+  pending.delete(key);
+  const err = await call("gesher_delete_schedule", { device: d.id, schedule_id: String(s.schedule_id), ...(confirmed && { confirm: true }) });
+  d.schedules_error = err ?? undefined;
+  await loadSched(d);
 }
 
 function actions(d) {
@@ -225,16 +369,22 @@ async function switchTo(d, on, confirmed) {
   busy = false; render();
 }
 
-async function refresh() {
+async function refresh(next) {
+  const filter = Object.fromEntries(Object.entries(next ?? data?.filter ?? {}).filter(([, v]) => v !== undefined));
   busy = true; render();
   try {
-    const r = await app.callServerTool({ name: "gesher_panel", arguments: {} });
-    if (r.structuredContent) data = r.structuredContent;
+    const r = await app.callServerTool({ name: "gesher_panel", arguments: filter });
+    if (r.structuredContent) { data = r.structuredContent; syncOpen(); }
   } finally { busy = false; render(); }
 }
 
+/** Schedules that came with the data (opened with schedules: true) are shown open. */
+function syncOpen() {
+  for (const d of data?.devices ?? []) if (d.schedules || d.schedules_error) openSched.add(d.id);
+}
+
 const app = new ExtApps.App({ name: "Gesher panel", version: "1" });
-app.ontoolresult = (r) => { if (r.structuredContent) { data = r.structuredContent; render(); } };
+app.ontoolresult = (r) => { if (r.structuredContent) { data = r.structuredContent; syncOpen(); render(); } };
 const useHost = (ctx) => {
   if (!ctx) return;
   host = { ...(host ?? {}), ...ctx };

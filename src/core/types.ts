@@ -60,6 +60,8 @@ export interface DirectoryEntry extends DeviceNaming {
   kind: string;
   /** Connector id; its tools start with this prefix. */
   connector: string;
+  /** Provider name for people ("Switcher"); filled from the connector. */
+  vendor?: string;
   /**
    * What this device can do, in shared terms, and which of its connector's tools does it.
    * The shared tools (gesher_get_status, gesher_set_power, gesher_set_climate) and the panel
@@ -72,7 +74,7 @@ export interface DirectoryEntry extends DeviceNaming {
 export const DEVICE_KINDS = ["water_heater", "switch", "plug", "light", "ac", "heater", "shutter", "solar", "pump", "other"] as const;
 
 /** Shared capability names. One shared tool per capability, whatever the brand. */
-export const CAPABILITIES = ["status", "power", "climate"] as const;
+export const CAPABILITIES = ["status", "power", "climate", "schedules"] as const;
 export type Capability = (typeof CAPABILITIES)[number];
 
 export interface Capabilities {
@@ -82,7 +84,30 @@ export interface Capabilities {
   power?: CapabilityCall;
   /** AC / heating: the caller adds `on`, `mode`, `target_temperature_c`, `fan_level`. */
   climate?: CapabilityCall;
+  /**
+   * Schedules stored on the device. `tool` lists them; the answer is a list of
+   * { schedule_id, start_time, end_time, duration, days, recurring, one_time }.
+   * `create` receives start (HH:MM), duration_minutes, days (weekday names, only to repeat);
+   * `delete` receives schedule_id.
+   */
+  schedules?: CapabilityCall & { create: CapabilityCall; delete: CapabilityCall };
 }
+
+/** Every connector tool a capability uses (schedules has three). */
+export function capabilityTools(c: Capabilities | undefined): string[] {
+  if (!c) return [];
+  const out: string[] = [];
+  for (const k of CAPABILITIES) {
+    const call = c[k];
+    if (!call) continue;
+    out.push(call.tool);
+    if (k === "schedules") out.push(c.schedules!.create.tool, c.schedules!.delete.tool);
+  }
+  return out;
+}
+
+/** Weekdays in the shared vocabulary (schedules). */
+export const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
 
 /** A connector tool plus the fixed arguments that select this device. */
 export interface CapabilityCall {

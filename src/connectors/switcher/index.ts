@@ -459,6 +459,12 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
             : {
                 status: { tool: "switcher_get_status", args: { device: d.id } },
                 power: { tool: "switcher_set_power", args: { device: d.id } },
+                schedules: {
+                  tool: "switcher_list_schedules",
+                  args: { device: d.id },
+                  create: { tool: "switcher_create_schedule", args: { device: d.id } },
+                  delete: { tool: "switcher_delete_schedule", args: { device: d.id } },
+                },
               },
         };
       }),

@@ -147,7 +147,8 @@ Switcher setup (bridge, finding device ids): [docs/connectors/switcher.md](docs/
 | `gesher_get_status` | read | State of any device, with `state_source` (measured / reported / assumed) |
 | `gesher_set_power` | write | On/off for any device; `minutes` for auto-off (water heaters always get one) |
 | `gesher_set_climate` | write | Any AC: on/off, mode, target °C, fan |
-| `gesher_panel` | read | The device panel (below) |
+| `gesher_list_schedules` / `gesher_create_schedule` / `gesher_delete_schedule` | read / write | Schedules stored on the device; once by default, repeating only when asked |
+| `gesher_panel` | read | The device panel (below); optional filters: place, room, provider, kind, one device, schedules |
 
 Provider tools add what only one brand has (Switcher schedules, solar data). **The full, always-current list with inputs and risk: [docs/API.md](docs/API.md)** (generated from the code).
 
@@ -161,6 +162,7 @@ Ask your AI to "open the Gesher panel", or pick **panel** from Gesher's prompts 
 
 - **How sure is the state?** A solid dot means measured on the device; a dashed ring means *assumed* (the last infrared command, which the AC can't confirm).
 - **Same rules as the AI.** Every click goes through the shared tools (`gesher_set_power`): confirmation, safety limits, policy and the loop guard all apply. Devices you can't read are not shown; buttons you may not use are not shown.
+- **Only what you ask for:** "panel for the Haifa office", "only Switcher", "the boiler's schedules". Chips at the top switch place or provider; each device that stores schedules has a **Schedules** link to list, add (once or on chosen days) and delete them.
 - English and Hebrew (right-to-left); follows the client's light or dark theme. Works without internet access from the panel itself.
 
 ## Adding providers, devices and languages

@@ -80,6 +80,8 @@ export interface LanguageInfo {
   name: string;
   native_name: string;
   dir: "ltr" | "rtl";
+  /** First day of the week in day pickers. */
+  week_starts: "monday" | "sunday" | "saturday";
   /** source = English; draft = not yet reviewed by a native speaker; reviewed. */
   status: "source" | "draft" | "reviewed";
   reviewed_by: string[];

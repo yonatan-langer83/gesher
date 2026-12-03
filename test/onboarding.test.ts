@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { CONNECTORS } from "../src/connectors/index.js";
 import { KNOWLEDGE_SECTIONS, PassportSchema, STAGES, stageProblems, type Passport } from "../src/core/passport.js";
-import { CAPABILITIES, DEVICE_KINDS } from "../src/core/types.js";
+import { CAPABILITIES, capabilityTools, DEVICE_KINDS } from "../src/core/types.js";
 import { buildAll } from "../src/server.js";
 import { renderApiOverview } from "../src/api-overview.js";
 import { tmpdir } from "node:os";
@@ -65,9 +65,8 @@ test("passport matches the code: tools, capabilities and kinds", () => {
     assert.deepEqual([...caps].sort(), [...p.capabilities].sort(), `${p.id}: passport "capabilities" differs from devices()`);
     for (const d of directory) {
       assert.ok(p.kinds.includes(d.kind), `${p.id}: kind "${d.kind}" of sample device "${d.id}" is not in passport "kinds"`);
-      for (const c of CAPABILITIES) {
-        const call = d.capabilities?.[c];
-        if (call) assert.ok(own.includes(call.tool), `${p.id}: capability ${c} points to unknown tool ${call.tool}`);
+      for (const tool of capabilityTools(d.capabilities)) {
+        assert.ok(own.includes(tool), `${p.id}: a capability points to unknown tool ${tool}`);
       }
     }
   }
@@ -115,6 +114,7 @@ test("languages: every locale has a language passport with its text direction", 
     assert.equal(info.code, code);
     assert.ok(["ltr", "rtl"].includes(info.dir), `${code}: dir must be ltr or rtl`);
     assert.ok(["source", "draft", "reviewed"].includes(info.status), `${code}: status`);
+    assert.ok(["monday", "sunday", "saturday"].includes(info.week_starts), `${code}: week_starts`);
     if (info.status === "reviewed") assert.ok(info.reviewed_by.length > 0, `${code}: reviewed needs a reviewer`);
   }
 });

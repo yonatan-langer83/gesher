@@ -17,7 +17,7 @@ import {
   type ToolDef,
 } from "./core/types.js";
 
-export const VERSION = "0.3.0";
+export const VERSION = "0.3.1";
 
 
 /** Language from config, then GESHER_LANG, then English. */
@@ -58,7 +58,7 @@ export function buildAll(
     if (!factory) throw new Error(`Unknown connector "${id}". Available: ${Object.keys(CONNECTORS).join(", ")}`);
     const connector = factory(section, ctx);
     tools.push(...connector.tools());
-    directory.push(...(connector.devices?.() ?? []));
+    directory.push(...(connector.devices?.() ?? []).map((d) => ({ vendor: connector.vendor, ...d })));
   }
   assertUniqueNames(directory);
   const risks = new Map(tools.map((x) => [x.name, x.risk]));

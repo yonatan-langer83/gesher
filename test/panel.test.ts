@@ -13,6 +13,9 @@ import type { AppConfig } from "../src/core/config.js";
 /** A small fake home: a Switcher boiler (on, 2101 W), a Breeze AC (off) and a Shelly light. */
 function fakeFetch(opts: { shellyDown?: boolean } = {}) {
   const calls: string[] = [];
+  const schedules: Record<string, unknown>[] = [
+    { schedule_id: "0", recurring: true, days: ["THURSDAY"], start_time: "06:00", end_time: "06:45", duration: "0:45:00", display: "" },
+  ];
   const impl = (async (input: string | URL, init?: RequestInit) => {
     const u = new URL(String(input));
     calls.push(`${init?.method ?? "GET"} ${u.pathname}${init?.body ? " " + String(init.body) : ""}`);
@@ -22,6 +25,20 @@ function fakeFetch(opts: { shellyDown?: boolean } = {}) {
         return json({ state: "ON", time_left: "00:40:00", time_on: "00:05:00", auto_shutdown: "01:30:00", power_consumption: 2101, electric_current: 9.6 });
       case "/switcher/get_breeze_state":
         return json({ state: "OFF", mode: "COOL", fan_level: "AUTO", temperature: 21.6, target_temperature: 24, swing: "OFF", remote_id: "ELEC7014" });
+      case "/switcher/get_schedules":
+        return json(schedules);
+      case "/switcher/create_schedule": {
+        const b = JSON.parse(String(init!.body)) as { start: string; stop: string; days: string[] };
+        schedules.push({ schedule_id: String(schedules.length + 5), recurring: b.days.length > 0, days: b.days.map((x) => x.toUpperCase()), start_time: b.start, end_time: b.stop, duration: "", display: "" });
+        return json({});
+      }
+      case "/switcher/delete_schedule": {
+        const id = (JSON.parse(String(init!.body)) as { schedule: string }).schedule;
+        const i = schedules.findIndex((x) => x.schedule_id === id);
+        if (i < 0) return json({ error: `schedule ${id} does not exist` }, 404);
+        schedules.splice(i, 1);
+        return json({});
+      }
       case "/switcher/turn_off":
       case "/switcher/turn_on":
       case "/switcher/control_breeze_device":
@@ -102,7 +119,7 @@ test("panel shows every device by site and room, with honest state and units", a
   assert.equal(boiler.state_source, "measured");
   assert.equal(boiler.details.power_w, 2101);
   assert.equal(boiler.kind, "water_heater");
-  assert.deepEqual(boiler.can, ["status", "power"]);
+  assert.deepEqual(boiler.can, ["status", "power", "schedules"]);
   assert.equal(boiler.needs_confirm, true);
   assert.deepEqual(p.devices.find((d) => d.id === "ac")!.can, ["status", "power", "climate"]);
   const ac = p.devices.find((d) => d.id === "ac")!;
@@ -127,7 +144,7 @@ test("panel follows the policy: denied status hides the device, denied control h
   });
   const { structuredContent: p } = await panel();
   assert.deepEqual(p.devices.map((d) => d.id).sort(), ["boiler", "light"]);
-  assert.deepEqual(p.devices.find((d) => d.id === "boiler")!.can, ["status"]);
+  assert.deepEqual(p.devices.find((d) => d.id === "boiler")!.can, ["status", "schedules"]);
   assert.equal(p.devices.find((d) => d.id === "light")!.needs_confirm, false);
   // and the hidden tool can't be called around the panel either
   assert.ok(!(await client.listTools()).tools.some((x) => x.name === "switcher_set_power"));
@@ -192,14 +209,15 @@ test("shared tools respect the policy: a denied vendor tool can't be reached thr
   const r = (await client.callTool({ name: "gesher_set_power", arguments: { device: "boiler", on: true, confirm: true } })) as { content: { text: string }[]; isError?: boolean };
   assert.equal(r.isError, true);
   const list = JSON.parse(((await client.callTool({ name: "gesher_list_devices", arguments: {} })) as { content: { text: string }[] }).content[0]!.text);
-  assert.deepEqual(list.find((d: { id: string }) => d.id === "boiler").can, ["status"]);
+  assert.deepEqual(list.find((d: { id: string }) => d.id === "boiler").can, ["status", "schedules"]);
 });
 
 test('"core" tool mode: shared tools replace the covered vendor tools, the rest stay', async () => {
   const { client } = await connect({ ...base, tools: "core" });
   const names = (await client.listTools()).tools.map((x) => x.name).sort();
-  assert.ok(names.includes("gesher_set_power") && names.includes("switcher_create_schedule"));
-  for (const covered of ["switcher_set_power", "switcher_get_status", "switcher_ac_set", "shelly_set_switch"]) assert.ok(!names.includes(covered), covered);
+  assert.ok(names.includes("gesher_set_power") && names.includes("gesher_create_schedule"));
+  for (const covered of ["switcher_set_power", "switcher_get_status", "switcher_ac_set", "shelly_set_switch", "switcher_create_schedule"]) assert.ok(!names.includes(covered), covered);
+  assert.ok(names.includes("switcher_list_devices"), "tools no capability covers stay");
 });
 
 test("the runner checks input against the tool's schema even when called internally", async () => {
@@ -222,4 +240,52 @@ test("the panel is one click away: a prompt in the client's menu asks for it", a
   assert.ok(prompts.some((p) => p.name === "panel"));
   const msg = (await client.getPrompt({ name: "panel" })).messages[0]!;
   assert.match((msg.content as { text: string }).text, /gesher_panel/);
+});
+
+test("panel filters: by place, by provider, one device; chips get every place and provider", async () => {
+  const { client } = await connect();
+  const open = async (args: Record<string, unknown>) =>
+    (await client.callTool({ name: "gesher_panel", arguments: args })) as unknown as { structuredContent: PanelData; isError?: boolean; content: { text: string }[] };
+  const home = (await open({ site: "home" })).structuredContent;
+  assert.deepEqual(home.devices.map((d) => d.id).sort(), ["ac", "boiler"]);
+  assert.deepEqual(home.options.sites, ["Haifa office", "Home"]);
+  assert.deepEqual(home.options.providers.map((x) => x.id).sort(), ["shelly", "switcher"]);
+  assert.deepEqual(home.filter, { site: "home" });
+  assert.deepEqual((await open({ provider: "Shelly" })).structuredContent.devices.map((d) => d.id), ["light"]);
+  assert.deepEqual((await open({ provider: "switcher", kind: "ac" })).structuredContent.devices.map((d) => d.id), ["ac"]);
+  assert.deepEqual((await open({ device: "Dud" })).structuredContent.devices.map((d) => d.id), ["boiler"]);
+  const unknown = await open({ device: "garage door" });
+  assert.equal(unknown.isError, true);
+  assert.match(unknown.content[0]!.text, /garage door/);
+});
+
+test("panel with schedules: the device's stored schedules come with it", async () => {
+  const { client } = await connect();
+  const r = (await client.callTool({ name: "gesher_panel", arguments: { device: "boiler", schedules: true } })) as unknown as { structuredContent: PanelData };
+  const boiler = r.structuredContent.devices[0]!;
+  assert.equal(boiler.schedules![0]!.start_time, "06:00");
+  assert.equal(boiler.schedule_needs_confirm, true);
+});
+
+test("shared schedule tools: list, add (once by default) and delete, with confirmation", async () => {
+  const { client, calls } = await connect();
+  const call = async (name: string, args: Record<string, unknown>) =>
+    (await client.callTool({ name, arguments: args })) as { content: { text: string }[]; isError?: boolean };
+  assert.equal(JSON.parse((await call("gesher_list_schedules", { device: "boiler" })).content[0]!.text).length, 1);
+
+  const ask = await call("gesher_create_schedule", { device: "boiler", start: "21:00", duration_minutes: 30 });
+  assert.match(ask.content[0]!.text, /confirm/i);
+  assert.ok(!calls.some((c) => c.includes("create_schedule")));
+  const made = await call("gesher_create_schedule", { device: "boiler", start: "21:00", duration_minutes: 30, confirm: true });
+  assert.equal(made.isError, undefined, made.content[0]!.text);
+  assert.ok(calls.some((c) => c.startsWith("POST /switcher/create_schedule") && c.includes('"start":"21:00"') && c.includes('"stop":"21:30"')));
+
+  const del = await call("gesher_delete_schedule", { device: "boiler", schedule_id: "0", confirm: true });
+  assert.equal(del.isError, undefined, del.content[0]!.text);
+  const left = JSON.parse((await call("gesher_list_schedules", { device: "boiler" })).content[0]!.text) as { schedule_id: string }[];
+  assert.ok(!left.some((x) => x.schedule_id === "0"));
+
+  // an AC has no schedules
+  const nope = await call("gesher_list_schedules", { device: "ac" });
+  assert.equal(nope.isError, true);
 });
