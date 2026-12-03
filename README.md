@@ -161,6 +161,8 @@ Gesher grows by one protocol: **know before you build**. Each provider has a pas
 
 ## Roadmap
 
+**Next: simple and low-token.** One spoken request should be one call, with fewer tools loaded into every chat, compact answers and clear errors, and no loss of safety. Requirements and budgets: [docs/design/EFFICIENCY.md](docs/design/EFFICIENCY.md).
+
 1. **v0.1** — Shelly, Sensibo, SolarEdge, safety pipeline ✅
 2. **v0.2** — Switcher, English + Hebrew ✅ · v0.2.1: first real-device test, Windows guide, device optional when only one is configured · v0.2.2: Switcher schedules · v0.2.3: schedules verified on a real device; bridge time zone · v0.2.4: once by default (also for tomorrow), default duration 45 min · v0.2.6: Switcher Breeze AC · v0.2.7: honest state (`state_source`), no AC switching by memory · v0.2.8: device names, aliases, sites and rooms
 3. **v0.3** — CoolAutomation; solar-surplus water heater routine as a ready-made prompt; remote (Streamable HTTP) transport with authentication; Somfy, Enphase
