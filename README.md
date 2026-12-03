@@ -169,7 +169,7 @@ Gesher grows by one protocol: **know before you build**. Each provider has a pas
 2. **v0.2** — Switcher, English + Hebrew ✅ · v0.2.1: first real-device test, Windows guide, device optional when only one is configured · v0.2.2: Switcher schedules · v0.2.3: schedules verified on a real device; bridge time zone · v0.2.4: once by default (also for tomorrow), default duration 45 min · v0.2.6: Switcher Breeze AC · v0.2.7: honest state (`state_source`), no AC switching by memory · v0.2.8: device names, aliases, sites and rooms
 3. **v0.3** — CoolAutomation; solar-surplus water heater routine as a ready-made prompt; remote (Streamable HTTP) transport with authentication; Somfy, Enphase
 4. **v0.4** — Critical-category connectors (PalGate, locks, alarms) with mandatory confirmation and audit log
-5. **Hosted version** — for people who don't want to run a server: managed credentials, multi-site, users and permissions ([design](docs/design/PERMISSIONS.md)), WhatsApp interface
+5. **Hosted version** — for people who don't want to run a server: managed credentials, multi-site, users and permissions ([design](docs/design/PERMISSIONS.md)), WhatsApp interface. Nothing to keep running at home; official cloud routes only (for example Shelly's Integrator API; Switcher only through a partnership). Unlike local control, it depends on the internet and the maker's cloud.
 
 ---
 
@@ -201,7 +201,7 @@ Voice and AI are becoming the remote control for everything. People will ask, no
 Gesher is open source and looking for builders. Human or AI-assisted, every contribution is judged by the same rules ([AGENTS.md](AGENTS.md)).
 
 - **Own a device?** Test it in 15 minutes and send a report: [docs/TESTING.md](docs/TESTING.md). Your name goes into the provider's passport.
-- **Know a brand's API?** Onboard it step by step: [docs/ONBOARDING.md](docs/ONBOARDING.md). Electra, Tadiran, Tuya and Sonoff are open.
+- **Know a brand's API?** Onboard it step by step: [docs/ONBOARDING.md](docs/ONBOARDING.md). Electra, Tadiran, Tuya, Sonoff and Nisko Smart are open. Research questions waiting: does Nisko Smart have an official API (or run on Tuya)? Does Shelly's official API let us lock a switch's physical button (for Shabbat, or children alone in a room)?
 - **Speak another language?** Add or review one: [docs/I18N.md](docs/I18N.md). Arabic and Russian would mean a lot here.
 - **Work at a device maker?** Official cloud access makes this safer for your customers. Let's talk.
 - **Looking for a first task?** See the [help wanted issues](https://github.com/yonatan-langer83/gesher/issues?q=is%3Aopen+label%3A%22help+wanted%22).
