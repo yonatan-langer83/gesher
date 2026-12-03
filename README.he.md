@@ -8,6 +8,8 @@
 
 **▶ [לנסות בבית וירטואלי](https://huggingface.co/spaces/yonatan-langer/gesher?lang=he)**, בלי מכשירים ובלי התקנה · **`npx gesher setup`** לבית האמיתי · [לבנות את זה איתנו](#לבנות-את-זה-איתנו)
 
+> **למי זה מתאים היום:** למי שמרגיש בנוח עם טרמינל. ההתקנה לוקחת כרבע שעה עם Node.js; למכשירי Switcher צריך גם Docker (ראו בטבלה). זו עוד לא אפליקציה בלחיצה אחת לכולם: [הבית הווירטואלי](https://huggingface.co/spaces/yonatan-langer/gesher?lang=he) הוא הדרך להציץ בלי להתקין כלום.
+
 ![הלוח של Gesher בבית הווירטואלי: מקומות וחדרים, מצב חי, תזמונים](docs/images/demo-page-he.png)
 
 **במילים פשוטות:** היום לכל מכשיר יש אפליקציה משלו: אחת לדוד, אחת למזגן, אחת לפאנלים הסולאריים. עם Gesher אומרים לעוזר AI מה רוצים, במילים שלכם, והוא מטפל במכשירים, תמיד בתוך מגבלות בטיחות שאתם קובעים.
@@ -26,19 +28,19 @@
 
 ## מכשירים נתמכים
 
-| תחום | יצרן | חיבור | מצב |
+| תחום | יצרן | מה צריך | מצב |
 |---|---|---|---|
-| דוד, ממסרים, תאורה | **Shelly** Gen2+ (Plus, Pro, Gen3) | מקומי, HTTP RPC | ✅ v0.1 |
-| מזגן מפוצל | **Sensibo** (Sky, Air, Air Pro) | ענן, API v2 | ✅ v0.1 |
-| סולארי | **SolarEdge** | Monitoring API (קריאה בלבד) | ✅ v0.1 |
-| דוד ועומסים כבדים | **Switcher** (Touch, V2/V4, Mini, שקעים) | מקומי, דרך הגשר [switcher_webapi](docs/connectors/switcher.md) | ✅ v0.2 · נבדק על Switcher Touch אמיתי |
-| מזגן מפוצל (כל מותג עם שלט) | **Switcher Breeze** | מקומי, דרך אותו גשר | ✅ v0.2.6 · נבדק עם מזגן אלקטרה |
-| מיזוג מרכזי (תדיראן, אלקטרה, Daikin…) | **CoolAutomation** | ענן REST או TCP מקומי | 🔜 בתכנון |
-| תריסים | **Somfy** TaHoma | Overkiz או API מקומי | 🔜 בתכנון |
-| סולארי | Enphase, Sungrow, Huawei | API בענן או Modbus-TCP | 🔜 בתכנון |
-| שערים וחניות | **PalGate** | API בענן | 🔜 בתכנון (critical) |
-| מנעולים | Nuki, Yale | Web או גשר | 🔜 בתכנון (critical) |
-| אזעקה | RISCO, Visonic | ענן או מודול IP | 🔜 בתכנון (critical) |
+| דוד ועומסים כבדים | **Switcher** (Touch, V2/V4, Mini, שקע) | ‏Node.js ו־**Docker** (מריץ את הגשר הקהילתי [switcher_webapi](docs/connectors/switcher.md); ל־Switcher אין API רשמי) | ✅ נבדק על מכשירים אמיתיים (Touch, שקע) |
+| מזגן מפוצל (כל מותג עם שלט) | **Switcher Breeze** | ‏Node.js ו־**Docker** (אותו גשר) | ✅ נבדק עם מזגן אלקטרה |
+| דוד, ממסרים, תאורה | **Shelly** Gen2+ (Plus, Pro, Gen3) | ‏Node.js בלבד (רשת מקומית) | 🧪 נבנה לפי התיעוד הרשמי, עוד לא נבדק על מכשיר אמיתי: [מחפשים בודקים](docs/TESTING.he.md) |
+| מזגן מפוצל | **Sensibo** (Sky, Air, Air Pro) | ‏Node.js ומפתח API של Sensibo | 🧪 נבנה לפי התיעוד הרשמי, עוד לא נבדק על מכשיר אמיתי: [מחפשים בודקים](docs/TESTING.he.md) |
+| סולארי | **SolarEdge** | ‏Node.js, מפתח API ומזהה אתר (קריאה בלבד) | 🧪 נבנה לפי התיעוד הרשמי, עוד לא נבדק על מכשיר אמיתי: [מחפשים בודקים](docs/TESTING.he.md) |
+| מיזוג מרכזי (תדיראן, אלקטרה, Daikin…) | **CoolAutomation** | – | 🔜 בתכנון |
+| תריסים | **Somfy** TaHoma | – | 🔜 בתכנון |
+| סולארי | Enphase, Sungrow, Huawei | – | 🔜 בתכנון |
+| שערים וחניות | **PalGate** | – | 🔜 בתכנון (critical) |
+| מנעולים | Nuki, Yale | – | 🔜 בתכנון (critical) |
+| אזעקה | RISCO, Visonic | – | 🔜 בתכנון (critical) |
 
 רוצים שהמכשיר שלכם יופיע כאן? [מדריך הוספת מחבר](docs/CONNECTOR_GUIDE.he.md): תיקייה אחת ושורת רישום אחת.
 
@@ -66,7 +68,7 @@
 
 ## התחלה מהירה
 
-נדרש [Node.js](https://nodejs.org) גרסה 22 ומעלה. למכשירי Switcher צריך גם [Docker Desktop](https://www.docker.com/products/docker-desktop/) (הוא מריץ את הגשר הקהילתי הקטן ש־Gesher מדבר איתו).
+נדרש [Node.js](https://nodejs.org) גרסה 22 ומעלה. **‏Docker נדרש רק למכשירי Switcher:** ‏[Docker Desktop](https://www.docker.com/products/docker-desktop/) מריץ את הגשר הקהילתי הקטן ש־Gesher מדבר איתו, כי ל־Switcher אין API רשמי. ‏Shelly, ‏Sensibo ו־SolarEdge לא צריכים שום דבר מעבר ל־Node.js.
 
 **1. הגדרה (פעם אחת):**
 

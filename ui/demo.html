@@ -128,26 +128,26 @@
   <h2>Connect your own AI to this demo</h2>
   <p>This page is also an MCP server. Add it as a remote MCP server (connector) in your AI client:</p>
   <p><span class="url mcp-url"></span></p>
-  <p>Then ask it: <i>"What's on in my home?"</i>, <i>"Set the living room AC to 22"</i>, <i>"Show me the panel"</i>. For your real devices: <code>npx gesher setup</code>.</p>
+  <p>Then ask it: <i>"What's on in my home?"</i>, <i>"Set the living room AC to 22"</i>, <i>"Show me the panel"</i>. For your real devices: <code>npx gesher setup</code>, about 15 minutes with Node.js 22+. Switcher also needs Docker (for the community bridge); Shelly, Sensibo and SolarEdge need nothing more, and are still looking for their first testers on a real device.</p>
 </section>
 <section data-lang="he" data-mode="server" dir="rtl" hidden>
   <h2>חיבור ה־AI שלכם להדגמה</h2>
   <p>הדף הזה הוא גם שרת MCP. מוסיפים אותו כשרת MCP מרוחק (מחבר) בלקוח ה־AI:</p>
   <p dir="ltr" style="text-align:right"><span class="url mcp-url"></span></p>
-  <p>אחר כך שואלים: <i>"מה דולק בבית?"</i>, <i>"תכוון את המזגן בסלון ל־22"</i>, <i>"תראה לי את הלוח"</i>. למכשירים האמיתיים: <code>npx gesher setup</code>.</p>
+  <p>אחר כך שואלים: <i>"מה דולק בבית?"</i>, <i>"תכוון את המזגן בסלון ל־22"</i>, <i>"תראה לי את הלוח"</i>. למכשירים האמיתיים: <code>npx gesher setup</code>, כרבע שעה עם Node.js גרסה 22 ומעלה. ל־Switcher צריך גם Docker (בשביל הגשר הקהילתי); ‏Shelly, ‏Sensibo ו־SolarEdge לא צריכים יותר, ועדיין מחפשים את הבודקים הראשונים על מכשיר אמיתי.</p>
 </section>
 
 <section data-lang="en" data-mode="static">
   <h2>Try it with your own AI</h2>
   <p>This page runs Gesher entirely in your browser; nothing is sent anywhere. To talk to the same virtual home from Claude Desktop (or any MCP client), add this server to its config:</p>
   <pre><code>{ "mcpServers": { "gesher-demo": { "command": "npx", "args": ["-y", "gesher", "demo"] } } }</code></pre>
-  <p>Then ask: <i>"What's on in my home?"</i>, <i>"Set the living room AC to 22"</i>, <i>"Open the Gesher panel"</i>. For your real devices: <code>npx gesher setup</code>.</p>
+  <p>Then ask: <i>"What's on in my home?"</i>, <i>"Set the living room AC to 22"</i>, <i>"Open the Gesher panel"</i>. For your real devices: <code>npx gesher setup</code>, about 15 minutes with Node.js 22+. Switcher also needs Docker (for the community bridge); Shelly, Sensibo and SolarEdge need nothing more, and are still looking for their first testers on a real device.</p>
 </section>
 <section data-lang="he" data-mode="static" dir="rtl" hidden>
   <h2>לנסות עם ה־AI שלכם</h2>
   <p>הדף הזה מריץ את Gesher כולו בדפדפן שלכם; שום דבר לא נשלח לשום מקום. כדי לדבר עם אותו בית וירטואלי מ־Claude Desktop (או מכל לקוח MCP), מוסיפים את השרת הזה להגדרות שלו:</p>
   <pre dir="ltr"><code>{ "mcpServers": { "gesher-demo": { "command": "npx", "args": ["-y", "gesher", "demo", "he"] } } }</code></pre>
-  <p>אחר כך שואלים: <i>"מה דולק בבית?"</i>, <i>"תכוון את המזגן בסלון ל־22"</i>, <i>"תפתח את הלוח של Gesher"</i>. למכשירים האמיתיים: <code>npx gesher setup</code>.</p>
+  <p>אחר כך שואלים: <i>"מה דולק בבית?"</i>, <i>"תכוון את המזגן בסלון ל־22"</i>, <i>"תפתח את הלוח של Gesher"</i>. למכשירים האמיתיים: <code>npx gesher setup</code>, כרבע שעה עם Node.js גרסה 22 ומעלה. ל־Switcher צריך גם Docker (בשביל הגשר הקהילתי); ‏Shelly, ‏Sensibo ו־SolarEdge לא צריכים יותר, ועדיין מחפשים את הבודקים הראשונים על מכשיר אמיתי.</p>
 </section>
 
 <section data-lang="en">

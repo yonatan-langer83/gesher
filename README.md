@@ -6,6 +6,8 @@ English | [עברית](README.he.md)
 
 **▶ [Try it in a virtual home](https://huggingface.co/spaces/yonatan-langer/gesher)**, no devices or install needed · **`npx gesher setup`** for your real home · [Build it with us](#build-it-with-us)
 
+> **Who it's for today:** people comfortable with a terminal. Setup takes about 15 minutes with Node.js; Switcher devices also need Docker (see the table). Not yet a one-click app for everyone: the [virtual home](https://huggingface.co/spaces/yonatan-langer/gesher) is the way to look around without installing anything.
+
 ![The Gesher panel in the virtual home: places and rooms, live state, schedules](docs/images/demo-page.png)
 
 **In plain words:** today every device has its own app: one for the water heater, one for the AC, one for the solar panels. With Gesher you tell an AI assistant what you want, in your own words, and it takes care of the devices for you, always within safety limits you set.
@@ -24,19 +26,19 @@ Every vendor has its own app. None of them talk to each other, and none of them 
 
 ## Supported devices
 
-| Category | Vendor | Connection | Status |
+| Category | Vendor | What you need | Status |
 |---|---|---|---|
-| Boiler / relays / lights | **Shelly** Gen2+ (Plus, Pro, Gen3) | Local HTTP RPC | ✅ v0.1 |
-| Split AC | **Sensibo** (Sky, Air, Air Pro) | Cloud API v2 | ✅ v0.1 |
-| Solar | **SolarEdge** | Monitoring API (read only) | ✅ v0.1 |
-| Boiler / heavy loads | **Switcher** (Touch, V2/V4, Mini, plugs) | Local, via the [switcher_webapi](docs/connectors/switcher.md) bridge | ✅ v0.2 · tested on a real Switcher Touch |
-| Split AC (any brand with an IR remote) | **Switcher Breeze** | Local, via the same bridge | ✅ v0.2.6 · tested with an Electra AC |
-| Central / VRF AC (Tadiran, Electra, Daikin…) | **CoolAutomation** | Cloud REST / local TCP | 🔜 planned |
-| Shutters | **Somfy** TaHoma | Overkiz / local developer API | 🔜 planned |
-| Solar | Enphase, Sungrow, Huawei | Cloud APIs / Modbus-TCP | 🔜 planned |
-| Gates & parking | **PalGate** | Cloud API | 🔜 planned (critical) |
-| Locks | Nuki, Yale | Web / bridge API | 🔜 planned (critical) |
-| Alarm | RISCO, Visonic | Cloud / IP module | 🔜 planned (critical) |
+| Boiler / heavy loads | **Switcher** (Touch, V2/V4, Mini, Power Plug) | Node.js + **Docker** (runs the community [switcher_webapi](docs/connectors/switcher.md) bridge; Switcher has no official API) | ✅ tested on real devices (Touch, Power Plug) |
+| Split AC (any brand with an IR remote) | **Switcher Breeze** | Node.js + **Docker** (same bridge) | ✅ tested with an Electra AC |
+| Boiler / relays / lights | **Shelly** Gen2+ (Plus, Pro, Gen3) | Node.js only (local network) | 🧪 built from the official docs, not yet tested on a real device: [testers wanted](docs/TESTING.md) |
+| Split AC | **Sensibo** (Sky, Air, Air Pro) | Node.js + Sensibo API key | 🧪 built from the official docs, not yet tested on a real device: [testers wanted](docs/TESTING.md) |
+| Solar | **SolarEdge** | Node.js + API key and site id (read only) | 🧪 built from the official docs, not yet tested on a real device: [testers wanted](docs/TESTING.md) |
+| Central / VRF AC (Tadiran, Electra, Daikin…) | **CoolAutomation** | – | 🔜 planned |
+| Shutters | **Somfy** TaHoma | – | 🔜 planned |
+| Solar | Enphase, Sungrow, Huawei | – | 🔜 planned |
+| Gates & parking | **PalGate** | – | 🔜 planned (critical) |
+| Locks | Nuki, Yale | – | 🔜 planned (critical) |
+| Alarm | RISCO, Visonic | – | 🔜 planned (critical) |
 
 Want your device here? See [Adding a connector](docs/CONNECTOR_GUIDE.md) — it's one folder and one line of registration.
 
@@ -77,7 +79,7 @@ Bilingual from day one: **English and Hebrew**. Tool titles, confirmations, safe
 
 ## Quick start
 
-Requires [Node.js](https://nodejs.org) 22 or newer. For Switcher devices, also [Docker Desktop](https://www.docker.com/products/docker-desktop/) (it runs the small community bridge Gesher talks to).
+Requires [Node.js](https://nodejs.org) 22 or newer. **Docker is needed only for Switcher devices:** [Docker Desktop](https://www.docker.com/products/docker-desktop/) runs the small community bridge Gesher talks to, because Switcher has no official API. Shelly, Sensibo and SolarEdge need nothing beyond Node.js.
 
 **1. Set up (once):**
 

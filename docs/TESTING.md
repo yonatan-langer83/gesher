@@ -4,6 +4,12 @@ English | [עברית](TESTING.he.md)
 
 Gesher can only promise what someone has tried on a real device. If you own a supported device, about 15 minutes of your time makes it work better for everyone, and your name goes into the provider's passport as "tested by" (only if you want).
 
+## What you need
+
+- A computer on the same network as the device (Windows, macOS or Linux) and [Node.js](https://nodejs.org) 22 or newer.
+- **Shelly:** nothing else. **Sensibo, SolarEdge:** your API key (and SolarEdge site id). **Switcher:** also [Docker Desktop](https://www.docker.com/products/docker-desktop/), for the community bridge.
+- Claude Desktop (or another MCP client), and about 15 minutes. Comfortable copying a command into a terminal? That's enough; ask in the issue if you get stuck.
+
 ## 1. Set it up
 
 Follow the [Quick start](../README.md#quick-start) and add your device to `config.json`.
