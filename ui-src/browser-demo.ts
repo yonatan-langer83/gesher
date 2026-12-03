@@ -44,6 +44,7 @@ async function open(lang: "en" | "he"): Promise<void> {
 
 const lang = (new URLSearchParams(location.search).get("lang") ?? (navigator.language.startsWith("he") ? "he" : "en")) as "en" | "he";
 document.documentElement.lang = lang;
+document.documentElement.dir = lang === "he" ? "rtl" : "ltr";
 for (const el of document.querySelectorAll<HTMLElement>("[data-lang]")) el.hidden = el.dataset.lang !== lang;
 for (const el of document.querySelectorAll<HTMLElement>("[data-mode]")) el.hidden ||= el.dataset.mode !== "static";
 open(lang).catch((e: unknown) => {

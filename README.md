@@ -185,6 +185,7 @@ Gesher is open source and looking for builders. Human or AI-assisted, every cont
 - **Know a brand's API?** Onboard it step by step: [docs/ONBOARDING.md](docs/ONBOARDING.md). Electra, Tadiran, Tuya and Sonoff are open.
 - **Speak another language?** Add or review one: [docs/I18N.md](docs/I18N.md). Arabic and Russian would mean a lot here.
 - **Work at a device maker?** Official cloud access makes this safer for your customers. Let's talk.
+- **Looking for a first task?** See the [help wanted issues](https://github.com/yonatan-langer83/gesher/issues?q=is%3Aopen+label%3A%22help+wanted%22).
 
 ## Contributing
 
