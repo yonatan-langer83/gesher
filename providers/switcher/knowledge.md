@@ -8,6 +8,12 @@ How Gesher talks to Switcher devices, what each answer looks like, and every qui
 
 Israeli water-heater relays, plugs and the Breeze infrared AC controller. No official API: Gesher talks to the community bridge `switcher_webapi`, which uses the `aioswitcher` library over the local network. Relays are measured (power, current); the Breeze is infrared, so its on/off is assumed. Status, power and climate are wired to the shared tools; schedules are Switcher-only tools.
 
+### Remote access (researched 2026-12-03)
+
+- The Switcher app controls devices from outside the home through Switcher's own cloud (`appserver.switcher.co.il`): each device keeps an outbound connection to it. Source: aioswitcher PR #847 (traffic capture: no local packets when the app toggles a device).
+- There is **no official cloud API**. An unofficial Home Assistant integration (shaulbarlev/switcher-cloud) decodes the app's protocol: plain TCP with a fixed app key, the user's Switcher password stored. **Rejected** under the access rules in docs/ONBOARDING.md.
+- Decision: the hosted Gesher reaches Switcher only through a **partnership** (an approved, revocable, encrypted account link). Until then Switcher is local-only (self-run Gesher).
+
 ## Chain
 
 ```mermaid

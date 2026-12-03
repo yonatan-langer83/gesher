@@ -31,6 +31,11 @@ Answer every question below in `knowledge.md`, with a source for each answer (li
 - [ ] What do people actually want from it by voice? (The 3 most common requests.)
 
 **Access**
+
+Two rules decide which routes are allowed (decided 2026-12-03):
+- **Never an unofficial or insecure route.** No decoded vendor protocols, no fixed keys, no unencrypted links, no storing customers' vendor passwords. If the only way in is one of these, the answer is a partnership, not a workaround.
+- **The hosted Gesher needs no device at home.** Remote control comes from the vendor's official cloud API, a partnership, or devices that connect to the cloud themselves. Local-only routes stay for the self-run version.
+
 - [ ] Official API? Local (home network), cloud, or both? If none: is there a maintained community library or bridge, and who maintains it?
 - [ ] Authentication: account, API key, token, local key? How does a user get it? Does it expire?
 - [ ] Terms of use: are we allowed to integrate? Rate limits?
