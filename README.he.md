@@ -148,6 +148,7 @@ Gesher הוא קוד פתוח ומחפש שותפים לבנייה. כל תרו�
 - **מדברים שפה נוספת?** הוספה או בדיקה של תרגום: [docs/I18N.md](docs/I18N.md). ערבית ורוסית יעשו פה הבדל גדול.
 - **עובדים אצל יצרן?** גישה רשמית לענן הופכת את זה לבטוח יותר ללקוחות שלכם. בואו נדבר.
 - **מחפשים משימה ראשונה?** [משימות פתוחות (help wanted)](https://github.com/yonatan-langer83/gesher/issues?q=is%3Aopen+label%3A%22help+wanted%22).
+- **מחפשים משימה ראשונה?** [משימות פתוחות (help wanted)](https://github.com/yonatan-langer83/gesher/issues?q=is%3Aopen+label%3A%22help+wanted%22).
 
 ## תרומה לפרויקט
 
