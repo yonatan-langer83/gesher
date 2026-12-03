@@ -14,7 +14,7 @@ AI-assisted contributions are welcome. AI changes who does the work, not who own
 2. **One home for text.** Never write user-facing sentences in code. Add a key to `locales/en/messages.tsv` and to every other language in the same pull request ([docs/I18N.md](docs/I18N.md)).
 3. **Hebrew is first-class.** Follow [docs/STYLE-he.md](docs/STYLE-he.md) and [GLOSSARY.md](GLOSSARY.md). Gender-neutral, read line by line, AI-written rows marked in [ATTRIBUTION.md](ATTRIBUTION.md).
 4. **Docs in both languages.** A change to `README.md`, `CONTRIBUTING.md` or `docs/CONNECTOR_GUIDE.md` updates its `.he.md` twin in the same pull request.
-5. **No secrets** in code, tests, logs or tool output. Use `getJson`, which redacts keys. Settings are described without values and secrets live in secure storage, referenced as `${NAME}` ([docs/design/SECRETS.md](docs/design/SECRETS.md)).
+5. **No secrets** in code, tests, logs or tool output. Use `getJson`, which redacts keys. Every environment variable the code reads is listed in `.env.schema` (Varlock; `npm test` fails otherwise), secrets marked `@sensitive`, values never committed ([docs/design/SECRETS.md](docs/design/SECRETS.md)).
 6. **Testable without hardware.** Use `ctx.fetch`; add tests with a fake API for every read, write and safety limit. A test must fail without your change.
 7. **Small pull requests.** One connector or one change per pull request. Don't stack pull requests unless one truly depends on the other.
 8. **Read back what a script wrote** before committing. Passing checks don't catch wrong prose.

@@ -1,6 +1,6 @@
 {
   "name": "gesher",
-  "version": "0.5.6",
+  "version": "0.5.7",
   "description": "Open source MCP server that lets AI assistants safely talk to real devices (Shelly, Sensibo, SolarEdge, Switcher, ...). English and Hebrew.",
   "mcpName": "io.github.yonatan-langer83/gesher",
   "main": "dist/src/index.js",
@@ -11,7 +11,7 @@
   "scripts": {
     "build": "tsc && node scripts/build-host.mjs && node scripts/build-static-demo.mjs",
     "start": "node dist/src/index.js",
-    "test": "npm run build && node --test dist/test/*.test.js",
+    "test": "npm run build && npm run env:check && node --test dist/test/*.test.js",
     "capture:switcher": "node scripts/capture-switcher.mjs",
     "docs:api": "npm run build && node scripts/gen-api.mjs",
     "providers": "npm run build && node scripts/providers-report.mjs",
@@ -19,7 +19,8 @@
     "prepublishOnly": "npm test",
     "build:mcpb": "npm run build && node scripts/build-mcpb.mjs",
     "bump": "node scripts/bump.mjs",
-    "build:space": "npm run build"
+    "build:space": "npm run build",
+    "env:check": "node scripts/env-check.mjs"
   },
   "keywords": [
     "mcp",
@@ -61,6 +62,7 @@
   "devDependencies": {
     "@types/node": "^26.6.11",
     "esbuild": "^0.28.2",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "varlock": "^1.25.0"
   }
 }

@@ -23,7 +23,7 @@ import {
 /** Connectors that reach a vendor cloud over the internet (the rest stay on the local network). */
 export const CLOUD_CONNECTORS = new Set(["sensibo", "solaredge"]);
 
-export const VERSION = "0.5.6";
+export const VERSION = "0.5.7";
 
 
 /** Language from config, then GESHER_LANG, then English. */

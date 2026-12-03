@@ -9,3 +9,7 @@ providers/*/fixtures/captured/
 build/
 ui/demo-host.js
 ui/demo-static.js
+# Varlock: .env.schema is committed; values never are
+.env.local
+.env.*.local
+.varlock-frozen-env
