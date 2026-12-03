@@ -25,7 +25,7 @@
   .mark svg { flex: none; }
   /* The one bold element: a bridge whose sun is on. */
   .bridge .stone { fill: var(--live); } .bridge .sun { fill: var(--sun); } .bridge .hills { fill: var(--live); opacity: .22; }
-  .bridge .mortar { stroke: var(--paper); opacity: .6; } .bridge .reflect { stroke: var(--live); opacity: .3; } .bridge .water { stroke: var(--live); opacity: .45; }
+  .bridge .mortar { stroke: var(--paper); opacity: .6; }
   h1 { font-size: clamp(28px, 4vw, 42px); line-height: 1.12; letter-spacing: -0.02em; margin: 0 0 14px; font-weight: 750; }
   .lede { font-size: 18px; color: var(--muted); margin: 0 0 22px; max-width: 34em; }
   .try { list-style: none; padding: 0; margin: 0 0 22px; display: grid; gap: 8px; }
@@ -62,13 +62,11 @@
 <header class="hero">
   <div>
     <p class="mark">
-      <svg class="bridge" width="72" height="36" viewBox="0 0 64 32" aria-hidden="true">
+      <svg class="bridge" width="72" height="28" viewBox="0 0 64 25" aria-hidden="true">
         <path class="hills" d="M0 17 L9 10 L15 13 L25 5 L34 12 L42 8 L52 14 L64 10 V18 H0 Z"/>
         <circle class="sun" cx="52" cy="4.5" r="2.6"/>
         <path class="stone" d="M2 24 V13.5 H62 V24 H56 A6 6 0 0 0 44 24 H38 A6 6 0 0 0 26 24 H20 A6 6 0 0 0 8 24 Z"/>
         <path class="mortar" d="M2 15.6 H62" fill="none" stroke-width="0.7"/>
-        <path class="reflect" d="M9 25.5 A5 2.6 0 0 0 19 25.5 M27 25.5 A5 2.6 0 0 0 37 25.5 M45 25.5 A5 2.6 0 0 0 55 25.5" fill="none" stroke-width="1"/>
-        <path class="water" d="M1 24 H63 M4 29.5 H24 M32 29.5 H58" fill="none" stroke-width="0.9" stroke-linecap="round"/>
       </svg>
       <b>Gesher</b> · גשר · open source
     </p>

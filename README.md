@@ -173,6 +173,18 @@ Gesher grows by one protocol: **know before you build**. Each provider has a pas
 
 Gesher is a standard MCP server, so agents that turn MCP tools into a code API (e.g. Cloudflare's Code Mode) can use it as is: one script can, for example, turn off every AC in a site. Tool descriptions become the documentation those agents read, so they are kept precise. Safety rules still apply to every call.
 
+## Known limitations
+
+Stated plainly, so nobody finds out the hard way:
+
+- **Same network only.** Gesher reaches Switcher and Shelly devices on the local network of the computer it runs on. Home and office on different networks need a Gesher in each place; one assistant for both needs the hosted version.
+- **No remote control yet.** The hosted version will only use official routes (vendor cloud APIs or partnerships), never decoded vendor protocols or stored vendor passwords. For Switcher that means waiting for an official cloud route.
+- **Switcher goes through a community bridge** (the open source `switcher_webapi`, built on `aioswitcher`, in Docker), not an official Switcher API. One bridge address per configuration.
+- **Infrared ACs can't report their state.** Gesher shows it as *assumed* and never switches them based on memory.
+- **Verified on real devices:** Switcher Touch and Breeze. **Built against the official docs, not yet verified:** Shelly, Sensibo, SolarEdge ([help us test](docs/TESTING.md)).
+- **Schedules:** Switcher only so far. Automatic deletion of a one-time schedule needs Gesher running at that time; otherwise it is deleted at the next check.
+- **The panel** needs a client that supports MCP Apps; the floating window appears only where the client offers it.
+
 ## Vision
 
 Voice and AI are becoming the remote control for everything. People will ask, not tap through five apps. Gesher is the layer that lets any assistant reach any device **safely**: one onboarding protocol per brand, shared commands for every brand, honest state, hard limits, and Hebrew as a first-class language. It starts with the devices in Israeli homes and grows with every builder who adds one more.
