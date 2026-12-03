@@ -24,7 +24,7 @@
   .mark b { color: var(--ink); font-size: 18px; }
   .mark svg { flex: none; }
   /* The one bold element: a bridge whose sun is on. */
-  .bridge .arch { fill: var(--live); } .bridge .sun { fill: var(--sun); }
+  .bridge .arch { fill: var(--live); } .bridge .sun { fill: var(--sun); } .bridge .water { stroke: var(--live); opacity: .45; }
   h1 { font-size: clamp(28px, 4vw, 42px); line-height: 1.12; letter-spacing: -0.02em; margin: 0 0 14px; font-weight: 750; }
   .lede { font-size: 18px; color: var(--muted); margin: 0 0 22px; max-width: 34em; }
   .try { list-style: none; padding: 0; margin: 0 0 22px; display: grid; gap: 8px; }
@@ -61,9 +61,11 @@
 <header class="hero">
   <div>
     <p class="mark">
-      <svg class="bridge" width="60" height="30" viewBox="0 0 60 30" aria-hidden="true">
-        <circle class="sun" cx="49" cy="4.5" r="3.5"/>
-        <path class="arch" d="M1 28 V11 H59 V28 H55 A7 7 0 0 0 41 28 H37 A7 7 0 0 0 23 28 H19 A7 7 0 0 0 5 28 Z"/>
+      <svg class="bridge" width="64" height="32" viewBox="0 0 64 32" aria-hidden="true">
+        <circle class="sun" cx="13" cy="4.5" r="3.2"/>
+        <rect class="arch" x="3" y="10" width="58" height="1.8" rx="0.9"/>
+        <path class="arch" d="M3 27 V13.5 H61 V27 H57 A6 6 0 0 0 45 27 H41 A9 9 0 0 0 23 27 H19 A6 6 0 0 0 7 27 Z"/>
+        <path class="water" d="M2 30.5 q3.5 -1.6 7 0 t7 0 t7 0 t7 0 t7 0 t7 0 t7 0 t7 0" fill="none" stroke-width="1.4" stroke-linecap="round"/>
       </svg>
       <b>Gesher</b> · גשר · open source
     </p>
