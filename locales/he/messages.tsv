@@ -186,3 +186,4 @@ name.problem.markup	ב-"{name}" יש קישורים או תווי קוד; יש �
 name.problem.instruction	"{name}" נשמע כמו הוראה ל-AI, לא כמו שם.
 panel.model_context	המשתמש רואה את לוח גשר. המצב הנוכחי:
 crypto.no_pq_tls	גרסת Node.js הזאת כוללת OpenSSL {openssl} בלי החלפת מפתחות פוסט־קוונטית, ולכן מפתחות ה־API של {connectors} עוברים בהצפנה קלאסית בלבד. כדאי לעדכן את Node.js (OpenSSL 3.5 ומעלה; מומלץ Node 24 LTS).
+secrets.plain_text	קובץ config.json ב־{path} שומר פרטי גישה כטקסט גלוי ({fields}). כל תוכנה או סוכן AI שיכולים לקרוא את הקבצים שלך יכולים לקרוא אותם. כדאי להעביר כל אחד להגדרות התוסף של Gesher ב־Claude Desktop (נשמרות באחסון המאובטח של המערכת) או למשתנה סביבה, ולהפנות אליו מ־config.json: ראו docs/design/SECRETS.he.md.

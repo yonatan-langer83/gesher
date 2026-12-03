@@ -1,10 +1,17 @@
 #!/usr/bin/env node
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { defaultConfigPath, loadConfig } from "./core/config.js";
-import { createServer } from "./server.js";
+import { defaultConfigPath, literalSecrets, loadConfig } from "./core/config.js";
+import { createTranslator } from "./core/i18n.js";
+import { createServer, resolveLanguage } from "./server.js";
 
 const configPath = defaultConfigPath();
-const server = createServer(loadConfig(configPath), { background: true, configPath });
+const cfg = loadConfig(configPath);
+// Credentials written as plain text in config.json: say so once, with the fix (docs/design/SECRETS.md).
+const plain = literalSecrets(configPath);
+if (plain.length > 0) {
+  console.error(`gesher: ${createTranslator(resolveLanguage(cfg))("secrets.plain_text", { fields: plain.join(", "), path: configPath })}`);
+}
+const server = createServer(cfg, { background: true, configPath });
 const transport = new StdioServerTransport();
 await server.connect(transport);
 

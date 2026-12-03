@@ -185,3 +185,4 @@ name.problem.markup	"{name}" contains links or code characters; use plain text.
 name.problem.instruction	"{name}" reads like an instruction to the AI, not a name.
 panel.model_context	The user sees the Gesher panel. Current state:
 crypto.no_pq_tls	This Node.js ships OpenSSL {openssl}, which has no post-quantum key exchange, so the API keys for {connectors} travel with classical encryption only. Update Node.js (OpenSSL 3.5 or later; Node 24 LTS recommended).
+secrets.plain_text	config.json at {path} holds credentials as plain text ({fields}). Any program or AI agent that can read your files can read them. Move each into the Gesher extension settings in Claude Desktop (kept in your system's secure storage) or an environment variable, and reference it from config.json: see docs/design/SECRETS.md.

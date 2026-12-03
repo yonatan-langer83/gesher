@@ -34,7 +34,9 @@
         "${__dirname}/server/dist/src/index.js"
       ],
       "env": {
-        "GESHER_CONFIG": "${user_config.config_file}"
+        "GESHER_CONFIG": "${user_config.config_file}",
+        "SENSIBO_API_KEY": "${user_config.sensibo_api_key}",
+        "SOLAREDGE_API_KEY": "${user_config.solaredge_api_key}"
       }
     }
   },
@@ -45,6 +47,20 @@
       "description": "The config.json that lists your devices. Create it with `npx gesher setup` (it saves to your home folder, .gesher/config.json).",
       "required": true,
       "default": "${HOME}/.gesher/config.json"
+    },
+    "sensibo_api_key": {
+      "type": "string",
+      "title": "Sensibo API key (optional)",
+      "description": "Only if you use Sensibo. Kept in your system's secure storage. In config.json write \"apiKey\": \"${SENSIBO_API_KEY}\".",
+      "sensitive": true,
+      "required": false
+    },
+    "solaredge_api_key": {
+      "type": "string",
+      "title": "SolarEdge API key (optional)",
+      "description": "Only if you use SolarEdge. Kept in your system's secure storage. In config.json write \"apiKey\": \"${SOLAREDGE_API_KEY}\".",
+      "sensitive": true,
+      "required": false
     }
   },
   "compatibility": {

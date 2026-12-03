@@ -194,3 +194,28 @@ test("post-quantum TLS: OpenSSL 3.5 or later offers the hybrid key exchange; old
   for (const v of ["3.0.15+quic", "3.4.1", "1.1.1w", ""]) assert.equal(pqTlsByDefault(v), false, v);
   assert.equal(pqTlsByDefault(), true, `this Node (${process.versions.openssl}) should offer post-quantum TLS`);
 });
+
+test("secrets: plain-text credentials in config.json are found; ${NAME} references are not; values are escaped (SECRETS.md)", async () => {
+  const { literalSecrets, loadConfig } = await import("../src/core/config.js");
+  const { writeFileSync } = await import("node:fs");
+  const dir = mkdtempSync(join(tmpdir(), "gesher-s-"));
+  const path = join(dir, "config.json");
+  writeFileSync(path, JSON.stringify({ connectors: {
+    sensibo: { apiKey: "abc123" },
+    solaredge: { apiKey: "${SOLAREDGE_API_KEY}", siteId: "1" },
+    switcher: { bridgeUrl: "http://localhost:8000", devices: [{ id: "d", name: "D", key: "0b" }] },
+  } }));
+  assert.deepEqual(literalSecrets(path), ["connectors.sensibo.apiKey"], "Switcher's local device key is not a cloud credential");
+  process.env.SOLAREDGE_API_KEY = 'we"ird\\key';
+  assert.equal((loadConfig(path).connectors.solaredge as { apiKey: string }).apiKey, 'we"ird\\key', "a quote or backslash in a secret can't break the JSON");
+  delete process.env.SOLAREDGE_API_KEY;
+});
+
+test("the Claude Desktop extension keeps cloud API keys in the system's secure storage", async () => {
+  const { readFileSync } = await import("node:fs");
+  const m = JSON.parse(readFileSync(new URL("../../mcpb/manifest.json", import.meta.url), "utf8"));
+  for (const [field, env] of [["sensibo_api_key", "SENSIBO_API_KEY"], ["solaredge_api_key", "SOLAREDGE_API_KEY"]] as const) {
+    assert.equal(m.user_config[field].sensitive, true, field);
+    assert.equal(m.server.mcp_config.env[env], `\${user_config.${field}}`);
+  }
+});
