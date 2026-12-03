@@ -4,6 +4,10 @@ English | [עברית](README.he.md)
 
 **The bridge between AI and your devices.**
 
+**▶ [Try it in a virtual home](https://huggingface.co/spaces/yonatan-langer/gesher)**, no devices or install needed · **`npx gesher setup`** for your real home · [Build it with us](#build-it-with-us)
+
+![The Gesher panel in the virtual home: places and rooms, live state, schedules](docs/images/demo-page.png)
+
 **In plain words:** today every device has its own app: one for the water heater, one for the AC, one for the solar panels. With Gesher you tell an AI assistant what you want, in your own words, and it takes care of the devices for you, always within safety limits you set.
 
 Think of a good maintenance team in a building. You say "make sure there's hot water tonight, but don't waste electricity," and they handle the rest. Gesher gives the AI that job, and it asks you before it does anything that matters.
@@ -168,6 +172,19 @@ Gesher grows by one protocol: **know before you build**. Each provider has a pas
 ## Works with code-executing agents (Code Mode)
 
 Gesher is a standard MCP server, so agents that turn MCP tools into a code API (e.g. Cloudflare's Code Mode) can use it as is: one script can, for example, turn off every AC in a site. Tool descriptions become the documentation those agents read, so they are kept precise. Safety rules still apply to every call.
+
+## Vision
+
+Voice and AI are becoming the remote control for everything. People will ask, not tap through five apps. Gesher is the layer that lets any assistant reach any device **safely**: one onboarding protocol per brand, shared commands for every brand, honest state, hard limits, and Hebrew as a first-class language. It starts with the devices in Israeli homes and grows with every builder who adds one more.
+
+## Build it with us
+
+Gesher is open source and looking for builders. Human or AI-assisted, every contribution is judged by the same rules ([AGENTS.md](AGENTS.md)).
+
+- **Own a device?** Test it in 15 minutes and send a report: [docs/TESTING.md](docs/TESTING.md). Your name goes into the provider's passport.
+- **Know a brand's API?** Onboard it step by step: [docs/ONBOARDING.md](docs/ONBOARDING.md). Electra, Tadiran, Tuya and Sonoff are open.
+- **Speak another language?** Add or review one: [docs/I18N.md](docs/I18N.md). Arabic and Russian would mean a lot here.
+- **Work at a device maker?** Official cloud access makes this safer for your customers. Let's talk.
 
 ## Contributing
 

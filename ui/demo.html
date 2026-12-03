@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gesher: AI that can safely use your home</title>
+<meta name="description" content="Try Gesher, the open source bridge between AI assistants and real home devices, in a virtual home. English and Hebrew.">
+<style>
+  :root {
+    --ink: #1d2a2e; --muted: #5b6b6f; --paper: #ffffff; --well: #f3f6f5; --line: #d6dfdc; --live: #0f7b6c;
+    --font: system-ui, -apple-system, "Segoe UI", "Noto Sans Hebrew", Arial, sans-serif;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink: #e6eeec; --muted: #9aaaa7; --paper: #172022; --well: #1e2a2c; --line: #31413f; --live: #3cc2a8; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 var(--font); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 20px 48px; }
+  header.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 32px; align-items: start; }
+  @media (max-width: 900px) { header.hero { grid-template-columns: 1fr; } }
+  .mark { font-weight: 700; letter-spacing: -0.01em; font-size: 15px; color: var(--muted); margin: 0 0 18px; }
+  .mark b { color: var(--live); }
+  h1 { font-size: clamp(28px, 4vw, 42px); line-height: 1.12; letter-spacing: -0.02em; margin: 0 0 14px; font-weight: 750; }
+  .lede { font-size: 18px; color: var(--muted); margin: 0 0 22px; max-width: 34em; }
+  .try { list-style: none; padding: 0; margin: 0 0 22px; display: grid; gap: 8px; }
+  .try li { padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--well); font-size: 15px; }
+  .try li span { color: var(--muted); font-size: 13px; display: block; }
+  .panel-box { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--paper); }
+  .panel-box .bar { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 8px 12px;
+                    border-bottom: 1px solid var(--line); background: var(--well); font-size: 13px; color: var(--muted); }
+  #panel { width: 100%; height: 640px; border: 0; display: block; }
+  #status { padding: 0 12px; font-size: 14px; color: var(--muted); }
+  .lang a { color: var(--live); text-decoration: none; margin-inline-start: 10px; }
+  section { margin-top: 56px; }
+  h2 { font-size: 24px; letter-spacing: -0.01em; margin: 0 0 12px; }
+  .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  @media (max-width: 800px) { .cols { grid-template-columns: 1fr; } }
+  .cols div { border-top: 2px solid var(--live); padding-top: 10px; }
+  .cols h3 { font-size: 16px; margin: 0 0 6px; }
+  .cols p { margin: 0; color: var(--muted); font-size: 15px; }
+  code, .url { font-family: ui-monospace, Consolas, monospace; font-size: 14px; background: var(--well); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
+  .url { display: inline-block; padding: 6px 10px; user-select: all; }
+  ul.help { padding-inline-start: 20px; }
+  ul.help li { margin: 6px 0; }
+  a { color: var(--live); }
+  footer { margin-top: 56px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); padding-top: 16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div>
+    <p class="mark"><b>Gesher</b> · גשר · open source</p>
+
+    <div data-lang="en">
+      <h1>Your AI can talk. Now it can safely use your home.</h1>
+      <p class="lede">Gesher is the bridge between AI assistants and real devices: water heaters, ACs, lights and solar, starting with brands Israelis actually have. This is a <b>virtual home</b>: the devices are simulated, but every click and every rule is the real Gesher.</p>
+      <ul class="try">
+        <li>Turn on the water heater for 30 minutes<span>It asks you to confirm first, and the device's own timer switches it off.</span></li>
+        <li>Open the water heater's schedules and add one for tomorrow at 06:00<span>Once by default; repeating only on the days you pick.</span></li>
+        <li>Turn on the living room AC<span>Its state shows as <i>assumed</i>: infrared can't confirm. Gesher never pretends to know.</span></li>
+        <li>Rename a device or a place with the ✎<span>Names only need to be unique within a place.</span></li>
+      </ul>
+    </div>
+
+    <div data-lang="he" dir="rtl" hidden>
+      <h1>ה־AI שלכם כבר יודע לדבר. עכשיו הוא יכול גם להפעיל את הבית, בבטחה.</h1>
+      <p class="lede">Gesher הוא הגשר בין עוזרי AI לבין מכשירים אמיתיים: דוד, מזגנים, תאורה וסולארי, ובראש ובראשונה המותגים שיש בבתים בישראל. זה <b>בית וירטואלי</b>: המכשירים מדומים, אבל כל לחיצה וכל כלל הם Gesher האמיתי.</p>
+      <ul class="try">
+        <li>להדליק את הדוד לחצי שעה<span>קודם מבקשים אישור, והטיימר של המכשיר עצמו מכבה אותו.</span></li>
+        <li>לפתוח את התזמונים של הדוד ולהוסיף אחד למחר ב־06:00<span>פעם אחת כברירת מחדל; חוזר רק בימים שבוחרים.</span></li>
+        <li>להדליק את המזגן בסלון<span>המצב שלו מוצג כ<i>משוער</i>: אינפרא־אדום לא מאשר. Gesher לא מעמיד פנים שהוא יודע.</span></li>
+        <li>לשנות שם של מכשיר או מקום עם ✎<span>שם צריך להיות ייחודי רק בתוך אותו מקום.</span></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="panel-box">
+    <div class="bar">
+      <span data-lang="en">Virtual home · yours alone · resets after 30 minutes idle</span>
+      <span data-lang="he" dir="rtl" hidden>בית וירטואלי · רק שלכם · מתאפס אחרי 30 דקות בלי שימוש</span>
+      <span class="lang"><a href="?lang=en">English</a><a href="?lang=he">עברית</a></span>
+    </div>
+    <p id="status"></p>
+    <iframe id="panel" title="Gesher panel" sandbox="allow-scripts allow-forms"></iframe>
+  </div>
+</header>
+
+<section data-lang="en">
+  <h2>Why</h2>
+  <div class="cols">
+    <div><h3>Voice and AI are the new remote</h3><p>People will ask, not tap through five apps. One assistant should reach every device, in your language, with Hebrew as a first-class language.</p></div>
+    <div><h3>Safety beats features</h3><p>Confirmation before changes, hard limits (90 minutes for a water heater), the device's own off-timer, loop protection, and an honest state: measured, reported or assumed.</p></div>
+    <div><h3>Built to scale, in the open</h3><p>Every brand goes through one onboarding protocol: research, spec, build, verified on a real device. Shared commands for every brand, so adding the 50th provider is as clear as the first.</p></div>
+  </div>
+</section>
+<section data-lang="he" dir="rtl" hidden>
+  <h2>למה</h2>
+  <div class="cols">
+    <div><h3>קול ו־AI הם השלט החדש</h3><p>אנשים ישאלו, לא יעברו בין חמש אפליקציות. עוזר אחד צריך להגיע לכל מכשיר, בשפה שלכם, ועברית היא שפה מלאה.</p></div>
+    <div><h3>בטיחות לפני תכונות</h3><p>אישור לפני שינוי, מגבלות קשיחות (90 דקות לדוד), הטיימר של המכשיר עצמו, הגנה מלולאות, ומצב כן: נמדד, דווח או משוער.</p></div>
+    <div><h3>בנוי לגדול, בקוד פתוח</h3><p>כל מותג עובר את אותו פרוטוקול קליטה: מחקר, מפרט, בנייה, אימות על מכשיר אמיתי. פקודות משותפות לכל המותגים, כך שהספק ה־50 ברור כמו הראשון.</p></div>
+  </div>
+</section>
+
+<section data-lang="en">
+  <h2>Connect your own AI to this demo</h2>
+  <p>This page is also an MCP server. Add it as a remote MCP server (connector) in your AI client:</p>
+  <p><span class="url mcp-url"></span></p>
+  <p>Then ask it: <i>"What's on in my home?"</i>, <i>"Set the living room AC to 22"</i>, <i>"Show me the panel"</i>. For your real devices: <code>npx gesher setup</code>.</p>
+</section>
+<section data-lang="he" dir="rtl" hidden>
+  <h2>חיבור ה־AI שלכם להדגמה</h2>
+  <p>הדף הזה הוא גם שרת MCP. מוסיפים אותו כשרת MCP מרוחק (מחבר) בלקוח ה־AI:</p>
+  <p dir="ltr" style="text-align:right"><span class="url mcp-url"></span></p>
+  <p>אחר כך שואלים: <i>"מה דולק בבית?"</i>, <i>"תכוון את המזגן בסלון ל־22"</i>, <i>"תראה לי את הלוח"</i>. למכשירים האמיתיים: <code>npx gesher setup</code>.</p>
+</section>
+
+<section data-lang="en">
+  <h2>Build it with us</h2>
+  <p>Gesher is Apache-2.0 and looking for builders. Every contribution is welcome, human or AI-assisted, judged by the same rules.</p>
+  <ul class="help">
+    <li><b>Own a device?</b> Test it in 15 minutes and send a report: <a href="https://github.com/yonatan-langer83/gesher/blob/main/docs/TESTING.md">TESTING.md</a>. Your name goes into the provider's passport.</li>
+    <li><b>Know a brand's API?</b> Onboard it, step by step: <a href="https://github.com/yonatan-langer83/gesher/blob/main/docs/ONBOARDING.md">ONBOARDING.md</a> (Electra, Tadiran, Tuya and Sonoff are open).</li>
+    <li><b>Speak another language?</b> Add or review a translation: <a href="https://github.com/yonatan-langer83/gesher/blob/main/docs/I18N.md">I18N.md</a>. Arabic and Russian next to Hebrew would mean a lot here.</li>
+    <li><b>Work at a device maker?</b> Official cloud access makes this safer for your customers. Let's talk.</li>
+  </ul>
+  <p><a href="https://github.com/yonatan-langer83/gesher">github.com/yonatan-langer83/gesher</a> · <code>npx gesher setup</code></p>
+</section>
+<section data-lang="he" dir="rtl" hidden>
+  <h2>לבנות את זה איתנו</h2>
+  <p>Gesher הוא קוד פתוח (Apache-2.0) ומחפש שותפים לבנייה. כל תרומה מבורכת, של אדם או בעזרת AI, ונבחנת לפי אותם כללים.</p>
+  <ul class="help">
+    <li><b>יש לכם מכשיר?</b> בדיקה של רבע שעה ודיווח: <a href="https://github.com/yonatan-langer83/gesher/blob/main/docs/TESTING.he.md">TESTING.he.md</a>. השם שלכם נכנס לדרכון של הספק.</li>
+    <li><b>מכירים API של מותג?</b> קליטה שלב אחר שלב: <a href="https://github.com/yonatan-langer83/gesher/blob/main/docs/ONBOARDING.he.md">ONBOARDING.he.md</a> (אלקטרה, תדיראן, Tuya ו־Sonoff פתוחים).</li>
+    <li><b>מדברים שפה נוספת?</b> הוספה או בדיקה של תרגום. ערבית ורוסית לצד העברית יעשו פה הבדל גדול.</li>
+    <li><b>עובדים אצל יצרן?</b> גישה רשמית לענן הופכת את זה לבטוח יותר ללקוחות שלכם. בואו נדבר.</li>
+  </ul>
+  <p><a href="https://github.com/yonatan-langer83/gesher">github.com/yonatan-langer83/gesher</a> · <code>npx gesher setup</code></p>
+</section>
+
+<footer>
+  <span data-lang="en">Made in Haifa by Yonatan Langer. Device names are used only to say what is supported; Gesher is not affiliated with any device maker.</span>
+  <span data-lang="he" dir="rtl" hidden>נבנה בחיפה על ידי יונתן לנגר. שמות המותגים מופיעים רק כדי לציין במה יש תמיכה; Gesher לא קשור לאף יצרן.</span>
+</footer>
+</div>
+<script type="module" src="/demo-host.js"></script>
+</body>
+</html>
