@@ -38,6 +38,15 @@ jobs:
           V=$(node -p "require('./package.json').version")
           if npm view "gesher@$V" version >/dev/null 2>&1; then echo "gesher@$V already on npm"; else npm publish --access public; fi
 
+      - name: Wait until npm shows the new version (the MCP Registry checks it there)
+        run: |
+          V=$(node -p "require('./package.json').version")
+          for i in $(seq 1 30); do
+            npm view "gesher@$V" version >/dev/null 2>&1 && exit 0
+            echo "waiting for gesher@$V on npm ($i)"; sleep 10
+          done
+          echo "gesher@$V did not appear on npm within 5 minutes"; exit 1
+
       - name: Publish to the MCP Registry
         run: |
           curl -L "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
