@@ -1,8 +1,12 @@
 # Deploying the Hugging Face Space
 
-The Space (`yonatan-langer/gesher`, Docker) contains only `README.md` and `Dockerfile` from this folder. The Dockerfile installs the published npm package, so release first (`npm run bump`, tag), then update the Space:
+The Space `yonatan-langer/gesher` is a free **static** Space: Gesher runs in the visitor's browser.
 
-- set `GESHER_VERSION` in the Dockerfile to the new version (or keep `latest` and use *Factory rebuild* in the Space settings);
-- upload the two files to the Space.
+- `npm run build` also builds the browser demo (`ui/demo-static.js`), which ships in the npm package.
+- `build/space/index.html` loads it from jsDelivr for that exact version
+  (`https://cdn.jsdelivr.net/npm/gesher@<version>/ui/demo-static.js`), so the Space only holds
+  `index.html` and `README.md`.
 
-Check: `https://yonatan-langer-gesher.hf.space/health` answers `{"ok":true,…}`.
+After a release: run `npm run build`, upload `build/space/index.html` and `build/space/README.md` to the Space.
+
+`space/Dockerfile` is the server version (with a remote MCP endpoint at /mcp). It needs a paid Space (PRO) and is kept for later.

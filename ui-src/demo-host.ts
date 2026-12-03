@@ -42,6 +42,7 @@ async function open(lang: "en" | "he"): Promise<void> {
 const lang = (new URLSearchParams(location.search).get("lang") ?? (navigator.language.startsWith("he") ? "he" : "en")) as "en" | "he";
 document.documentElement.lang = lang;
 for (const el of document.querySelectorAll<HTMLElement>("[data-lang]")) el.hidden = el.dataset.lang !== lang;
+for (const el of document.querySelectorAll<HTMLElement>("[data-mode]")) el.hidden ||= el.dataset.mode !== "server";
 for (const el of document.querySelectorAll(".mcp-url")) el.textContent = new URL("/mcp", location.href).href;
 open(lang).catch((e: unknown) => {
   document.getElementById("status")!.textContent = `Error: ${e instanceof Error ? e.message : String(e)}`;

@@ -8,3 +8,4 @@ providers/switcher/fixtures/captured/
 providers/*/fixtures/captured/
 build/
 ui/demo-host.js
+ui/demo-static.js

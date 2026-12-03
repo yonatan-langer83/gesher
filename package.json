@@ -1,6 +1,6 @@
 {
   "name": "gesher",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Open source MCP server that lets AI assistants safely talk to real devices (Shelly, Sensibo, SolarEdge, Switcher, ...). English and Hebrew.",
   "mcpName": "io.github.yonatan-langer83/gesher",
   "main": "dist/src/index.js",
@@ -9,7 +9,7 @@
   },
   "type": "module",
   "scripts": {
-    "build": "tsc && node scripts/build-host.mjs",
+    "build": "tsc && node scripts/build-host.mjs && node scripts/build-static-demo.mjs",
     "start": "node dist/src/index.js",
     "test": "npm run build && node --test dist/test/*.test.js",
     "capture:switcher": "node scripts/capture-switcher.mjs",
@@ -18,7 +18,8 @@
     "capture:shelly": "node scripts/capture-shelly.mjs",
     "prepublishOnly": "npm test",
     "build:mcpb": "npm run build && node scripts/build-mcpb.mjs",
-    "bump": "node scripts/bump.mjs"
+    "bump": "node scripts/bump.mjs",
+    "build:space": "npm run build"
   },
   "keywords": [
     "mcp",
