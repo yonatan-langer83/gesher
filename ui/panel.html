@@ -6,22 +6,25 @@
 <title>Gesher</title>
 <style>
   /* Host variables first (MCP Apps hosts pass their theme), our quiet fallbacks second. */
+  /* Gesher colors, "Haifa bay at noon": the sea for actions, the sun for what is on.
+     Host variables (MCP Apps hosts pass their theme) win for text, surfaces and lines. */
   :root {
-    --ink: var(--color-text-primary, #1d2a2e);
-    --muted: var(--color-text-secondary, #5b6b6f);
+    --ink: var(--color-text-primary, #10233a);
+    --muted: var(--color-text-secondary, #5a6b7d);
     --paper: var(--color-background-primary, #ffffff);
-    --well: var(--color-background-secondary, #f3f6f5);
-    --line: var(--color-border-primary, #d6dfdc);
-    --live: #0f7b6c;        /* on, and measured */
-    --guess: #a8650f;       /* assumed: last command sent, not seen */
+    --well: var(--color-background-secondary, #f2f6fa);
+    --line: var(--color-border-primary, #d5dee8);
+    --sea: #1557a0;         /* actions, links, focus */
+    --sun: #f5b301;         /* on */
+    --sun-ink: #8a5a00;     /* text in the sun's family: "assumed" */
     --fail: #b42318;
     --font: var(--font-sans, system-ui, -apple-system, "Segoe UI", "Noto Sans Hebrew", Arial, sans-serif);
     color-scheme: light dark;
   }
   @media (prefers-color-scheme: dark) {
-    :root { --ink: var(--color-text-primary, #e6eeec); --muted: var(--color-text-secondary, #9aaaa7);
-            --paper: var(--color-background-primary, #172022); --well: var(--color-background-secondary, #1e2a2c);
-            --line: var(--color-border-primary, #31413f); --live: #3cc2a8; --guess: #e0a54a; --fail: #f07a6e; }
+    :root { --ink: var(--color-text-primary, #e7eef6); --muted: var(--color-text-secondary, #9fb0c3);
+            --paper: var(--color-background-primary, #0f1a26); --well: var(--color-background-secondary, #16243a);
+            --line: var(--color-border-primary, #2a3a50); --sea: #6fa8e8; --sun: #ffc933; --sun-ink: #ffd666; --fail: #f07a6e; }
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.45 var(--font); }
@@ -53,21 +56,22 @@
   /* How sure we are, drawn in the state mark itself.
      measured = solid; reported = solid, lighter; assumed = dashed ring (we sent it, we didn't see it). */
   .mark { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--muted); justify-self: center; display: inline-block; }
-  .mark.on { background: var(--live); border-color: var(--live); }
+  .mark.on { background: var(--sun); border-color: var(--sun); box-shadow: 0 0 0 4px color-mix(in srgb, var(--sun) 28%, transparent); }
   .mark.on.reported { opacity: .65; }
-  .mark.assumed { background: transparent; border-style: dashed; border-color: var(--guess); }
-  .mark.assumed.on { background: color-mix(in srgb, var(--guess) 30%, transparent); }
+  .mark.assumed { background: transparent; border-style: dashed; border-color: var(--sun-ink); }
+  .mark.assumed.on { background: color-mix(in srgb, var(--sun) 35%, transparent); border-color: var(--sun-ink); box-shadow: none; }
   .mark.unknown { border-style: dotted; }
-  .state.assumed, .state.assumed b { color: var(--guess); }
+  .state.assumed, .state.assumed b { color: var(--sun-ink); }
 
   .actions { grid-row: 1 / 3; grid-column: 3; display: flex; gap: 6px; align-items: center; }
   button, select { font: inherit; font-size: 13.5px; color: var(--ink); background: var(--paper);
                    border: 1px solid var(--line); border-radius: 8px; padding: 5px 11px; cursor: pointer; }
   select { padding: 4px 6px; }
   button:hover { border-color: var(--muted); }
-  button.go { background: var(--live); border-color: var(--live); color: #fff; }
+  button.go { background: var(--sea); border-color: var(--sea); color: #fff; }
+  @media (prefers-color-scheme: dark) { button.go { color: #0f1a26; } }
   button:disabled { opacity: .5; cursor: default; }
-  :focus-visible { outline: 2px solid var(--live); outline-offset: 2px; }
+  :focus-visible { outline: 2px solid var(--sea); outline-offset: 2px; }
   .confirm { font-size: 13px; }
   .empty { color: var(--muted); padding: 18px 0; }
   .legend { margin-top: 4px; color: var(--muted); font-size: 12.5px; display: flex; flex-wrap: wrap; gap: 4px 16px; }
@@ -78,7 +82,7 @@
   .chip { border-radius: 999px; padding: 3px 11px; font-size: 13px; }
   .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
   .filters .sep { width: 1px; height: 18px; background: var(--line); margin: 0 4px; }
-  button.link { border: 0; background: none; padding: 2px 0; color: var(--live); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+  button.link { border: 0; background: none; padding: 2px 0; color: var(--sea); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
 
   /* Schedules open under the device, inside the same block. */
   .sched { grid-column: 2 / 4; margin-top: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--well); }
@@ -95,7 +99,7 @@
   .days input { position: absolute; opacity: 0; width: 1px; height: 1px; }
   .days span { border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; font-size: 12.5px; cursor: pointer; background: var(--paper); }
   .days input:checked + span { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-  .days input:focus-visible + span { outline: 2px solid var(--live); outline-offset: 1px; }
+  .days input:focus-visible + span { outline: 2px solid var(--sea); outline-offset: 1px; }
   .muted { color: var(--muted); font-size: 13px; }
   button.edit { border: 0; background: none; padding: 0 4px; color: var(--muted); font-size: 13px; cursor: pointer; }
   button.edit:hover { color: var(--ink); }

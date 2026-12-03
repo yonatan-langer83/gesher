@@ -7,26 +7,31 @@
 <meta name="description" content="Try Gesher, the open source bridge between AI assistants and real home devices, in a virtual home. English and Hebrew.">
 <style>
   :root {
-    --ink: #1d2a2e; --muted: #5b6b6f; --paper: #ffffff; --well: #f3f6f5; --line: #d6dfdc; --live: #0f7b6c;
+    /* "Haifa bay at noon": deep harbour ink, the sea for links and actions, the sun for what is on. */
+    --ink: #10233a; --muted: #5a6b7d; --paper: #ffffff; --well: #f2f6fa; --line: #d5dee8; --live: #1557a0; --sun: #f5b301;
     --font: system-ui, -apple-system, "Segoe UI", "Noto Sans Hebrew", Arial, sans-serif;
     color-scheme: light dark;
   }
   @media (prefers-color-scheme: dark) {
-    :root { --ink: #e6eeec; --muted: #9aaaa7; --paper: #172022; --well: #1e2a2c; --line: #31413f; --live: #3cc2a8; }
+    :root { --ink: #e7eef6; --muted: #9fb0c3; --paper: #0f1a26; --well: #16243a; --line: #2a3a50; --live: #6fa8e8; --sun: #ffc933; }
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 var(--font); }
   .wrap { max-width: 1120px; margin: 0 auto; padding: 28px 20px 48px; }
   header.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 32px; align-items: start; }
   @media (max-width: 900px) { header.hero { grid-template-columns: 1fr; } }
-  .mark { font-weight: 700; letter-spacing: -0.01em; font-size: 15px; color: var(--muted); margin: 0 0 18px; }
-  .mark b { color: var(--live); }
+  .mark { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -0.01em; font-size: 15px; color: var(--muted); margin: 0 0 18px; }
+  .mark b { color: var(--ink); font-size: 18px; }
+  .mark svg { flex: none; }
+  /* The one bold element: a bridge whose sun is on. */
+  .bridge .deck { stroke: var(--live); } .bridge .arch { stroke: var(--live); } .bridge .sun { fill: var(--sun); }
   h1 { font-size: clamp(28px, 4vw, 42px); line-height: 1.12; letter-spacing: -0.02em; margin: 0 0 14px; font-weight: 750; }
   .lede { font-size: 18px; color: var(--muted); margin: 0 0 22px; max-width: 34em; }
   .try { list-style: none; padding: 0; margin: 0 0 22px; display: grid; gap: 8px; }
   .try li { padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--well); font-size: 15px; }
   .try li span { color: var(--muted); font-size: 13px; display: block; }
-  .panel-box { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--paper); }
+  .panel-box { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--paper);
+               box-shadow: 0 1px 0 var(--line), 0 18px 40px -24px color-mix(in srgb, var(--live) 45%, transparent); }
   .panel-box .bar { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 8px 12px;
                     border-bottom: 1px solid var(--line); background: var(--well); font-size: 13px; color: var(--muted); }
   #panel { width: 100%; height: 640px; border: 0; display: block; }
@@ -36,7 +41,8 @@
   h2 { font-size: 24px; letter-spacing: -0.01em; margin: 0 0 12px; }
   .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
   @media (max-width: 800px) { .cols { grid-template-columns: 1fr; } }
-  .cols div { border-top: 2px solid var(--live); padding-top: 10px; }
+  .cols div { border-top: 3px solid var(--live); padding-top: 10px; }
+  .cols div:first-child { border-top-color: var(--sun); }
   .cols h3 { font-size: 16px; margin: 0 0 6px; }
   .cols p { margin: 0; color: var(--muted); font-size: 15px; }
   pre { background: var(--well); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow-x: auto; }
@@ -54,7 +60,14 @@
 
 <header class="hero">
   <div>
-    <p class="mark"><b>Gesher</b> · גשר · open source</p>
+    <p class="mark">
+      <svg class="bridge" width="56" height="30" viewBox="0 0 56 30" aria-hidden="true">
+        <circle class="sun" cx="28" cy="9" r="6"/>
+        <path class="arch" d="M4 26 Q28 2 52 26" fill="none" stroke-width="3" stroke-linecap="round"/>
+        <path class="deck" d="M2 26 H54" fill="none" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <b>Gesher</b> · גשר · open source
+    </p>
 
     <div data-lang="en">
       <h1>Your AI can talk. Now it can safely use your home.</h1>
