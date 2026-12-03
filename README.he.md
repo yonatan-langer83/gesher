@@ -68,7 +68,7 @@
 
 ## התחלה מהירה
 
-נדרש [Node.js](https://nodejs.org) גרסה 22 ומעלה. **‏Docker נדרש רק למכשירי Switcher:** ‏[Docker Desktop](https://www.docker.com/products/docker-desktop/) מריץ את הגשר הקהילתי הקטן ש־Gesher מדבר איתו, כי ל־Switcher אין API רשמי. ‏Shelly, ‏Sensibo ו־SolarEdge לא צריכים שום דבר מעבר ל־Node.js.
+נדרש [Node.js](https://nodejs.org) גרסה 22 ומעלה. **‏Docker נדרש רק למכשירי Switcher:** ‏[Docker Desktop](https://www.docker.com/products/docker-desktop/) מריץ את הגשר הקהילתי הקטן ש־Gesher מדבר איתו, כי ל־Switcher אין API רשמי. ‏Shelly, ‏Sensibo ו־SolarEdge לא צריכים שום דבר מעבר ל־Node.js. את הגשר מקימים פעם אחת; מאז הוא רץ ברקע ועולה מחדש יחד עם Docker, כך שאין מה לפתוח או לנהל ביום־יום.
 
 **1. הגדרה (פעם אחת):**
 

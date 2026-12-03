@@ -79,6 +79,8 @@ Invoke-RestMethod "http://localhost:8000/switcher/get_state?type=touch&id=<devic
 
 אמורים להופיע `state`, `power_consumption` ו־`time_left`. ‏`127.0.0.1` משאיר את הגשר נגיש רק מהמחשב הזה, ולא משאר הרשת.
 
+זה שלב חד־פעמי. ‏`--restart unless-stopped` מעלה את הגשר מחדש בכל פעם ש־Docker פועל, ו־Docker Desktop ממשיך לרוץ ברקע (אייקון הלווייתן ליד השעון) גם אחרי שסוגרים את החלון שלו. לבדיקה: ‏`docker ps` מציג את `switcher_webapi` במצב *Up*. אם יוצאים מ־Docker Desktop או מכבים את *Start Docker Desktop when you sign in*, הפקודות ל־Switcher מפסיקות לעבוד עד ש־Docker פועל שוב.
+
 ## 5. התקנת Gesher וכתיבת קובץ ההגדרות
 
 </div>

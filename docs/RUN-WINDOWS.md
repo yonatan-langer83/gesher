@@ -64,6 +64,8 @@ Invoke-RestMethod "http://localhost:8000/switcher/get_state?type=touch&id=<devic
 
 You should see `state`, `power_consumption` and `time_left`. `127.0.0.1` keeps the bridge reachable only from this computer, not from the rest of the network.
 
+This is a one-time step. `--restart unless-stopped` brings the bridge back whenever Docker runs, and Docker Desktop keeps running in the background (whale icon near the clock) even after you close its window. To check: `docker ps` lists `switcher_webapi` as *Up*. If you quit Docker Desktop or turn off *Start Docker Desktop when you sign in*, Switcher commands stop until Docker runs again.
+
 ## 5. Install Gesher and write the config
 
 ```powershell

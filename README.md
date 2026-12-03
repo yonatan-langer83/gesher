@@ -79,7 +79,7 @@ Bilingual from day one: **English and Hebrew**. Tool titles, confirmations, safe
 
 ## Quick start
 
-Requires [Node.js](https://nodejs.org) 22 or newer. **Docker is needed only for Switcher devices:** [Docker Desktop](https://www.docker.com/products/docker-desktop/) runs the small community bridge Gesher talks to, because Switcher has no official API. Shelly, Sensibo and SolarEdge need nothing beyond Node.js.
+Requires [Node.js](https://nodejs.org) 22 or newer. **Docker is needed only for Switcher devices:** [Docker Desktop](https://www.docker.com/products/docker-desktop/) runs the small community bridge Gesher talks to, because Switcher has no official API. Shelly, Sensibo and SolarEdge need nothing beyond Node.js. You set the bridge up once; after that it runs in the background and restarts with Docker, so there is nothing to open or manage day to day.
 
 **1. Set up (once):**
 
