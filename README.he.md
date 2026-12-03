@@ -62,39 +62,23 @@
 
 ## התחלה מהירה
 
-**עובדים עם Windows?** יש מדריך שלב אחר שלב: [docs/RUN-WINDOWS.he.md](docs/RUN-WINDOWS.he.md) (Docker, מציאת המכשיר, חומת אש, Claude Desktop ופתרון תקלות).
+נדרש [Node.js](https://nodejs.org) גרסה 20 ומעלה. למכשירי Switcher צריך גם [Docker Desktop](https://www.docker.com/products/docker-desktop/) (הוא מריץ את הגשר הקהילתי הקטן ש־Gesher מדבר איתו).
 
-נדרש Node.js 20 ומעלה.
+**1. הגדרה (פעם אחת):**
 
 ```bash
-git clone https://github.com/<owner>/gesher.git
-cd gesher
-npm ci
-npm run build
-cp config.example.json config.json
+npx gesher setup
 ```
 
-עורכים את `config.json`: שפה, מכשירים, כתובות IP ומגבלות. מחברים רק את היצרנים שיש להם סעיף בקובץ.
+ההגדרה מוצאת מכשירי Switcher ברשת, מוסיפה מכשירי Shelly לפי כתובת IP, שואלת על שמות, מקומות וחדרים, שומרת הכול ב־`~/.gesher/config.json` ומחברת את Gesher ל־Claude Desktop. אפשר להריץ אותה שוב בכל זמן כדי להוסיף מכשירים.
 
-הוספה ל־Claude Desktop, בקובץ `claude_desktop_config.json`:
+**2. הפעלה מחדש של Claude Desktop** (סמל המגש ← Quit, ואז לפתוח שוב), ואז לשאול: *"מה המצב של הדוד?"* או *"תפתח את הלוח של Gesher"*.
 
-```json
-{
-  "mcpServers": {
-    "gesher": {
-      "command": "node",
-      "args": ["/path/to/gesher/dist/src/index.js"],
-      "env": {
-        "GESHER_CONFIG": "/path/to/gesher/config.json",
-        "GESHER_LANG": "he",
-        "SENSIBO_API_KEY": "…"
-      }
-    }
-  }
-}
-```
+**חלופה בלחיצה אחת:** מורידים את `gesher-<version>.mcpb` מ[הגרסה האחרונה](https://github.com/yonatan-langer83/gesher/releases/latest) ולוחצים עליו פעמיים; Claude Desktop מתקין אותו ומבקש את קובץ ההגדרות (קודם יוצרים אותו עם `npx gesher setup`).
 
-Shelly ו־Switcher נשלטים ברשת המקומית, ולכן השרת צריך לרוץ על מחשב באותה רשת כמו המכשירים. הגדרת Switcher (הגשר ומציאת מזהי המכשירים): [docs/connectors/switcher.md](docs/connectors/switcher.md).
+**הגדרה ידנית או בנייה מקוד המקור:** [docs/RUN-WINDOWS.he.md](docs/RUN-WINDOWS.he.md) (שלב אחר שלב, עם פתרון תקלות). קובץ `config.json` שנכתב ביד עובד באותה צורה: מפנים אליו את `GESHER_CONFIG`.
+
+Shelly ו־Switcher נשלטים ברשת המקומית, ולכן Gesher צריך לרוץ על מחשב באותה רשת כמו המכשירים. פרטים על Switcher: [docs/connectors/switcher.md](docs/connectors/switcher.md).
 
 ---
 

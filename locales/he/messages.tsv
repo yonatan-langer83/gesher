@@ -138,3 +138,36 @@ panel.place	מקום
 panel.room	חדר
 panel.aliases	שמות נוספים
 panel.aliases_hint	מופרדים בפסיקים, למשל דוד, בוילר
+setup.language	שפה
+setup.yes_default	כן=Enter/לא
+setup.no_default	כן/לא=Enter
+setup.welcome	הגדרת Gesher: מציאת המכשירים, מתן שמות וחיבור Gesher ל־Claude Desktop. Enter מאשר את הערך שבסוגריים [ ].
+setup.config_existing	נמצא {path} עם {count} מכשירים. מכשירים חדשים יתווספו, והקיימים יישארו.
+setup.default_site	בית
+setup.ask_name	שם
+setup.ask_site	מקום
+setup.ask_room	חדר (לא חובה)
+setup.ask_aliases	שמות נוספים, מופרדים בפסיקים (לא חובה)
+setup.name_taken	השם "{name}" כבר בשימוש ב"{site}". יש לבחור שם או מקום אחר.
+setup.searching_switcher	חיפוש מכשירי Switcher ברשת ({seconds} שניות)…
+setup.ports_busy	אין גישה לפורטים {ports} (תוכנה אחרת משתמשת בהם, למשל Home Assistant). ייתכן שחלק מהמכשירים לא יימצאו.
+setup.found_none	לא נמצאו מכשירי Switcher. המחשב צריך להיות באותה רשת Wi-Fi כמו ה־Switcher (לא ברשת אורחים), וחומת האש צריכה לאפשר זאת: ראו docs/RUN-WINDOWS.he.md.
+setup.found	נמצא {model} "{name}" בכתובת {ip}.
+setup.unsupported	Gesher עדיין לא שולט ב־{model}, ולכן הוא מדולג.
+setup.already	"{name}" כבר מוגדר.
+setup.ip_updated	ל"{name}" יש כתובת חדשה ({ip}); עודכן.
+setup.add_device	להוסיף?
+setup.bridge_check	בדיקת הגשר של Switcher בכתובת {url}…
+setup.bridge_ok	הגשר עונה.
+setup.bridge_missing	הגשר לא עונה. יש להפעיל את Docker Desktop, ואז להריץ פעם אחת:\n  {command}
+setup.shelly_ip	כתובת IP של מכשיר Shelly להוספה (Enter לדילוג)
+setup.shelly_ok	נמצא {model}.
+setup.shelly_fail	אף Shelly (דור 2 ומעלה) לא ענה בכתובת {ip}.
+setup.shelly_water	האם הוא מפעיל דוד מים?
+setup.saved	נשמרו {count} מכשירים ב־{path}.
+setup.claude_ask	לחבר את Gesher ל־Claude Desktop ({path})?
+setup.claude_replace	ב־Claude Desktop כבר יש רשומה בשם "gesher". להחליף אותה?
+setup.claude_done	בוצע. יש לסגור את Claude Desktop לגמרי (סמל המגש, Quit) ולפתוח אותו מחדש.
+setup.claude_manual	כדי לחבר את Claude Desktop, יש להוסיף את זה לקובץ ההגדרות שלו:\n{json}
+setup.done	הכול מוכן. אפשר לנסות ב־Claude: "מה המצב של {name}?" או "תפתח את הלוח של Gesher".
+setup.tip_switcher	טיפ: אפשר להריץ "npx gesher setup" שוב בכל זמן כדי להוסיף מכשירים.

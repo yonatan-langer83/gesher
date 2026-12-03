@@ -122,3 +122,14 @@ test("languages: every locale has a language passport with its text direction", 
 test("docs/API.md is up to date (run: npm run docs:api)", async () => {
   assert.equal(readFileSync(join(ROOT, "docs", "API.md"), "utf8"), await renderApiOverview(ROOT));
 });
+
+test("one version everywhere: package.json, server.json (MCP Registry), the server, and the registry name", async () => {
+  const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
+  const server = JSON.parse(readFileSync(join(ROOT, "server.json"), "utf8"));
+  const { VERSION } = await import("../src/server.js");
+  assert.equal(server.version, pkg.version);
+  assert.ok(server.packages.every((p: { version: string; identifier: string }) => p.version === pkg.version && p.identifier === pkg.name));
+  assert.equal(VERSION, pkg.version);
+  assert.equal(pkg.mcpName, server.name, "the MCP Registry checks that mcpName matches server.json");
+  assert.equal(pkg.bin.gesher, "dist/src/cli.js");
+});

@@ -1,0 +1,53 @@
+# Release: push a tag like v0.4.1 (after `npm run bump 0.4.1`, commit, push).
+# Publishes to npm (trusted publishing, no token), the official MCP Registry (GitHub sign-in,
+# no token), and attaches the one-click Claude Desktop extension (.mcpb) to a GitHub release.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write   # create the GitHub release
+  id-token: write   # npm trusted publishing + MCP Registry sign-in
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: npm 11.5.1 or newer (needed for trusted publishing)
+        run: npm install -g npm@latest
+
+      - run: npm ci
+      - run: npm test
+
+      - name: Tag matches the version in the files
+        run: |
+          test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+          test "$(node -p "require('./server.json').version")" = "$(node -p "require('./package.json').version")"
+
+      - name: Publish to npm (skipped if this version is already there, e.g. the first manual publish)
+        run: |
+          V=$(node -p "require('./package.json').version")
+          if npm view "gesher@$V" version >/dev/null 2>&1; then echo "gesher@$V already on npm"; else npm publish --access public; fi
+
+      - name: Publish to the MCP Registry
+        run: |
+          curl -L "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish
+
+      - name: Build the Claude Desktop extension
+        run: node scripts/build-mcpb.mjs
+
+      - name: GitHub release with the extension
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" build/*.mcpb --generate-notes --title "Gesher $GITHUB_REF_NAME"

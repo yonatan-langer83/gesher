@@ -1,8 +1,13 @@
 {
   "name": "gesher",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "description": "Open source MCP server that lets AI assistants safely talk to real devices (Shelly, Sensibo, SolarEdge, Switcher, ...). English and Hebrew.",
+  "mcpName": "io.github.yonatan-langer83/gesher",
   "main": "dist/src/index.js",
+  "bin": {
+    "gesher": "dist/src/cli.js"
+  },
+  "type": "module",
   "scripts": {
     "build": "tsc",
     "start": "node dist/src/index.js",
@@ -10,7 +15,10 @@
     "capture:switcher": "node scripts/capture-switcher.mjs",
     "docs:api": "npm run build && node scripts/gen-api.mjs",
     "providers": "npm run build && node scripts/providers-report.mjs",
-    "capture:shelly": "node scripts/capture-shelly.mjs"
+    "capture:shelly": "node scripts/capture-shelly.mjs",
+    "prepublishOnly": "npm test",
+    "build:mcpb": "npm run build && node scripts/build-mcpb.mjs",
+    "bump": "node scripts/bump.mjs"
   },
   "keywords": [
     "mcp",
@@ -25,18 +33,13 @@
   ],
   "author": "Yonatan Langer",
   "license": "Apache-2.0",
-  "dependencies": {
-    "@modelcontextprotocol/ext-apps": "^1.7.5",
-    "@modelcontextprotocol/sdk": "^1.32.2",
-    "zod": "^4.6.7"
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yonatan-langer83/gesher.git"
   },
-  "devDependencies": {
-    "@types/node": "^26.6.11",
-    "typescript": "^7.0.2"
-  },
-  "type": "module",
-  "bin": {
-    "gesher": "dist/src/index.js"
+  "homepage": "https://github.com/yonatan-langer83/gesher#readme",
+  "bugs": {
+    "url": "https://github.com/yonatan-langer83/gesher/issues"
   },
   "engines": {
     "node": ">=20"
@@ -47,7 +50,15 @@
     "locales",
     "README.md",
     "README.he.md",
-    "LICENSE",
-    "providers"
-  ]
+    "LICENSE"
+  ],
+  "dependencies": {
+    "@modelcontextprotocol/ext-apps": "^1.7.5",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
 }

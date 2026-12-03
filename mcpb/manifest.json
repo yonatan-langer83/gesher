@@ -1,0 +1,36 @@
+{
+  "manifest_version": "0.3",
+  "name": "gesher",
+  "display_name": "Gesher",
+  "version": "0.4.0",
+  "description": "Control your home devices from Claude: Switcher, Shelly, Sensibo, SolarEdge. English and Hebrew.",
+  "long_description": "Gesher lets Claude read and switch real devices safely: confirmation before changes, hardware off-timers for water heaters, honest state (measured or assumed), and a device panel. Run `npx gesher setup` once to find your devices and write the configuration.",
+  "author": { "name": "Yonatan Langer", "url": "https://github.com/yonatan-langer83" },
+  "repository": { "type": "git", "url": "https://github.com/yonatan-langer83/gesher" },
+  "homepage": "https://github.com/yonatan-langer83/gesher",
+  "support": "https://github.com/yonatan-langer83/gesher/issues",
+  "license": "Apache-2.0",
+  "keywords": ["smart-home", "israel", "switcher", "shelly", "sensibo", "solaredge", "hebrew"],
+  "server": {
+    "type": "node",
+    "entry_point": "server/dist/src/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server/dist/src/index.js"],
+      "env": { "GESHER_CONFIG": "${user_config.config_file}" }
+    }
+  },
+  "user_config": {
+    "config_file": {
+      "type": "file",
+      "title": "Gesher configuration file",
+      "description": "The config.json that lists your devices. Create it with `npx gesher setup` (it saves to your home folder, .gesher/config.json).",
+      "required": true,
+      "default": "${HOME}/.gesher/config.json"
+    }
+  },
+  "compatibility": {
+    "platforms": ["darwin", "win32", "linux"],
+    "runtimes": { "node": ">=20.0.0" }
+  }
+}

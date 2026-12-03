@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { loadConfig } from "./core/config.js";
+import { defaultConfigPath, loadConfig } from "./core/config.js";
 import { createServer } from "./server.js";
 
-const configPath = process.env.GESHER_CONFIG ?? "config.json";
+const configPath = defaultConfigPath();
 const server = createServer(loadConfig(configPath), { background: true, configPath });
 const transport = new StdioServerTransport();
 await server.connect(transport);

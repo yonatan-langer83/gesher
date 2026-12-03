@@ -137,3 +137,36 @@ panel.place	Place
 panel.room	Room
 panel.aliases	Other names
 panel.aliases_hint	comma-separated, e.g. boiler, dud
+setup.language	Language
+setup.yes_default	Y/n
+setup.no_default	y/N
+setup.welcome	Gesher setup: finds your devices, names them, and connects Gesher to Claude Desktop. Press Enter to accept the value in [brackets].
+setup.config_existing	Found {path} with {count} devices. New devices are added; the existing ones stay.
+setup.default_site	Home
+setup.ask_name	Name
+setup.ask_site	Place
+setup.ask_room	Room (optional)
+setup.ask_aliases	Other names, separated by commas (optional)
+setup.name_taken	"{name}" is already used in "{site}". Choose another name or place.
+setup.searching_switcher	Looking for Switcher devices on this network ({seconds} seconds)…
+setup.ports_busy	Couldn't listen on ports {ports} (another program uses them, for example Home Assistant). Some devices may be missed.
+setup.found_none	No Switcher devices found. This computer must be on the same Wi-Fi as the Switcher (not a guest network), and the firewall must allow it: see docs/RUN-WINDOWS.md.
+setup.found	Found {model} "{name}" at {ip}.
+setup.unsupported	Gesher can't control {model} yet, so it's skipped.
+setup.already	"{name}" is already set up.
+setup.ip_updated	"{name}" has a new address ({ip}); updated.
+setup.add_device	Add it?
+setup.bridge_check	Checking the Switcher bridge at {url}…
+setup.bridge_ok	The bridge answers.
+setup.bridge_missing	The bridge doesn't answer. Start Docker Desktop, then run once:\n  {command}
+setup.shelly_ip	IP address of a Shelly device to add (Enter to skip)
+setup.shelly_ok	Found {model}.
+setup.shelly_fail	No Shelly (Gen2 or newer) answered at {ip}.
+setup.shelly_water	Does it switch a water heater?
+setup.saved	Saved {count} devices to {path}.
+setup.claude_ask	Connect Gesher to Claude Desktop ({path})?
+setup.claude_replace	Claude Desktop already has a "gesher" entry. Replace it?
+setup.claude_done	Done. Quit Claude Desktop completely (tray icon, Quit) and start it again.
+setup.claude_manual	To connect Claude Desktop, add this to its config file:\n{json}
+setup.done	All set. Try in Claude: "What's the state of {name}?" or "Open the Gesher panel".
+setup.tip_switcher	Tip: run "npx gesher setup" again any time to add devices.

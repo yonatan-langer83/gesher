@@ -4,6 +4,8 @@ English | [עברית](RUN-WINDOWS.he.md)
 
 A step-by-step setup for Windows 10/11, with a Switcher water heater as the example. This guide comes from the first real-device setup; every problem in the troubleshooting table really happened.
 
+> **Shortcut:** with Node.js and Docker Desktop installed, start the bridge (step 4) and run `npx gesher setup` in PowerShell. It finds the devices, writes the config and connects Claude Desktop, replacing steps 3, 5 and 7. This guide stays useful for building from source and for troubleshooting.
+
 **What runs where:**
 
 ```mermaid

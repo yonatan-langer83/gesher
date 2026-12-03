@@ -73,38 +73,23 @@ Bilingual from day one: **English and Hebrew**. Tool titles, confirmations, safe
 
 ## Quick start
 
-**On Windows?** Follow the step-by-step guide: [docs/RUN-WINDOWS.md](docs/RUN-WINDOWS.md) (Docker, finding the device, firewall, Claude Desktop, troubleshooting).
+Requires [Node.js](https://nodejs.org) 20 or newer. For Switcher devices, also [Docker Desktop](https://www.docker.com/products/docker-desktop/) (it runs the small community bridge Gesher talks to).
 
-Requires Node.js 20+.
+**1. Set up (once):**
 
 ```bash
-git clone https://github.com/<owner>/gesher.git
-cd gesher
-npm ci
-npm run build
-cp config.example.json config.json   # edit devices, IPs, limits
+npx gesher setup
 ```
 
-Add it to Claude Desktop (`claude_desktop_config.json`):
+The setup finds Switcher devices on your network, adds Shelly devices by IP address, asks for names, places and rooms, saves everything to `~/.gesher/config.json`, and connects Gesher to Claude Desktop. Run it again any time to add devices.
 
-```json
-{
-  "mcpServers": {
-    "gesher": {
-      "command": "node",
-      "args": ["/path/to/gesher/dist/src/index.js"],
-      "env": {
-        "GESHER_CONFIG": "/path/to/gesher/config.json",
-        "SENSIBO_API_KEY": "…",
-        "SOLAREDGE_API_KEY": "…",
-        "SOLAREDGE_SITE_ID": "…"
-      }
-    }
-  }
-}
-```
+**2. Restart Claude Desktop** (tray icon → Quit, then open it again) and ask: *"What's the state of the boiler?"* or *"Open the Gesher panel"*.
 
-Only connectors that have a section in `config.json` are enabled. Shelly is reached on your local network, so the server must run on a machine in the same network as the device.
+**One-click alternative:** download `gesher-<version>.mcpb` from the [latest release](https://github.com/yonatan-langer83/gesher/releases/latest) and double-click it; Claude Desktop installs it and asks for your config file (create it first with `npx gesher setup`).
+
+**Manual setup or building from source:** [docs/RUN-WINDOWS.md](docs/RUN-WINDOWS.md) (step by step, with troubleshooting). A hand-written `config.json` (see *Configuration* below) works the same way: point `GESHER_CONFIG` to it.
+
+Only connectors that have a section in `config.json` are enabled. Shelly and Switcher are reached on your local network, so Gesher must run on a computer in the same network as the devices.
 
 ### Naming devices: sites, rooms, aliases
 
