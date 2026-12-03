@@ -26,7 +26,7 @@ export interface ShellyConfig {
 export const createShelly: ConnectorFactory<ShellyConfig> = (config, ctx) => {
   const devices = config.devices ?? [];
 
-  const find = (id: string | undefined) => findDevice(devices, id);
+  const find = (id: string | undefined, opts: { action?: boolean } = {}) => findDevice(devices, id, opts);
 
   const status = async (d: ShellyDevice) => {
     const s = (await getJson(
@@ -80,12 +80,12 @@ export const createShelly: ConnectorFactory<ShellyConfig> = (config, ctx) => {
           "and the relay switches itself off automatically after that time (hardware timer).",
         risk: "write",
         input: {
-          device: z.string().optional().describe("Device id. May be omitted when only one device is configured."),
+          device: z.string().optional().describe("Device id."),
           on: z.boolean(),
           minutes: z.number().int().positive().optional().describe("Auto-off after N minutes"),
         },
         run: async (a) => {
-          const d = find(a.device as string | undefined);
+          const d = find(a.device as string | undefined, { action: true });
           const on = a.on as boolean;
           let minutes = a.minutes as number | undefined;
           if (d.role === "boiler" && on) minutes = checkBoilerMinutes(ctx.limits, minutes);

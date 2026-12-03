@@ -277,12 +277,12 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
         "(Switcher's own timer); if omitted, the device's default duration is used (45 minutes for water heaters).",
       risk: "write",
       input: {
-        device: z.string().optional().describe("Device id, name or alias. May be omitted when only one device is configured."),
+        device: z.string().optional().describe("Device id, name or alias."),
         on: z.boolean(),
         minutes: z.number().int().positive().optional().describe("Auto-off after N minutes (default: device default)"),
       },
       run: async (a) => {
-        const d = findDevice(devices, a.device as string | undefined);
+        const d = findDevice(devices, a.device as string | undefined, { action: true });
         const on = a.on as boolean;
         const minutes = on ? minutesFor(d, a.minutes as number | undefined, true) : undefined;
         await bridgeJson(url(on ? "turn_on" : "turn_off", d), {
@@ -319,13 +319,13 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
         "A device has a limited number of schedule slots (about 8).",
       risk: "write",
       input: {
-        device: z.string().optional().describe("Device id, name or alias. May be omitted when only one device is configured."),
+        device: z.string().optional().describe("Device id, name or alias."),
         start: z.string().regex(HHMM).describe("Start time, 24h HH:MM, e.g. 06:00"),
         duration_minutes: z.number().int().positive().optional().describe("How long to stay on (default: device default)"),
         days: z.array(z.enum(DAYS)).optional().describe("Only for repeating schedules: the weekdays to repeat on"),
       },
       run: async (a) => {
-        const d = findDevice(devices, a.device as string | undefined);
+        const d = findDevice(devices, a.device as string | undefined, { action: true });
         const minutes = minutesFor(d, a.duration_minutes as number | undefined);
         const start = a.start as string;
         const stop = addMinutes(start, minutes);
@@ -378,11 +378,11 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
       description: "Delete a schedule from the Switcher device, by its id from switcher_list_schedules.",
       risk: "write",
       input: {
-        device: z.string().optional().describe("Device id, name or alias. May be omitted when only one device is configured."),
+        device: z.string().optional().describe("Device id, name or alias."),
         schedule_id: z.string().describe("Schedule id from switcher_list_schedules"),
       },
       run: async (a) => {
-        const d = findDevice(devices, a.device as string | undefined);
+        const d = findDevice(devices, a.device as string | undefined, { action: true });
         const id = String(a.schedule_id);
         await deleteSchedule(d, id);
         writePending(readPending().filter((p) => !(p.device === d.id && p.scheduleId === id)));
@@ -408,7 +408,7 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
         "When turning on without a target temperature, the current target is kept, or the device default (usually 24 °C) if it is unusable.",
       risk: "write",
       input: {
-        device: z.string().optional().describe("AC id, name or alias. May be omitted when only one AC is configured."),
+        device: z.string().optional().describe("AC id, name or alias."),
         on: z.boolean().optional(),
         mode: z.enum(AC_MODES).optional(),
         target_temperature_c: z.number().int().optional(),
@@ -416,7 +416,7 @@ export const createSwitcher: ConnectorFactory<SwitcherConfig> = (config, ctx) =>
         swing: z.boolean().optional(),
       },
       run: async (a) => {
-        const d = findDevice(acs, a.device as string | undefined);
+        const d = findDevice(acs, a.device as string | undefined, { action: true });
         const inRange = (t: number) => t >= ctx.limits.acMinTempC && t <= ctx.limits.acMaxTempC;
         let target = a.target_temperature_c as number | undefined;
         if (target !== undefined && !inRange(target)) {

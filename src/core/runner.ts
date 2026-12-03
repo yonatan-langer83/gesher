@@ -19,7 +19,8 @@ export type Reply = { content: { type: "text"; text: string }[]; isError?: boole
 
 export function toReply(o: Outcome): Reply {
   if (o.kind === "ok") {
-    const text = typeof o.data === "string" ? o.data : JSON.stringify(o.data, null, 2);
+    // Compact JSON: the AI reads it just as well, at about two thirds of the tokens (EFFICIENCY.md R3).
+    const text = typeof o.data === "string" ? o.data : JSON.stringify(o.data);
     return { content: [{ type: "text", text }] };
   }
   return { content: [{ type: "text", text: o.text }], ...(o.kind === "error" && { isError: true }) };
@@ -34,11 +35,34 @@ export interface Runner {
   run(name: string, args: Record<string, unknown>, opts?: { loopGuard?: boolean }): Promise<Outcome>;
   /** Turn any thrown error into the user's language. */
   explain(e: unknown): string;
+  /**
+   * Run `fn` unless the same call (`key`) has already failed twice in a row; after the second
+   * failure the answer says to stop (EFFICIENCY.md R5). Shared tools use it for name errors too.
+   */
+  attempt(key: string, fn: () => Promise<Outcome>): Promise<Outcome>;
+  /** Counts commands sent (any non-read tool), so a cached reading knows when it went stale. */
+  readonly writes: number;
 }
 
 export function createRunner(tools: ToolDef[], policy: PolicyRules | undefined, t: Translate): Runner {
   const byName = new Map(tools.map((x) => [x.name, x]));
   const loop = new LoopGuard();
+  const failures = new Map<string, { count: number; at: number }>();
+  const FAIL_WINDOW_MS = 60_000;
+  let writes = 0;
+  const attempt = async (key: string, fn: () => Promise<Outcome>): Promise<Outcome> => {
+    const now = Date.now();
+    const prev = failures.get(key);
+    const count = prev && now - prev.at < FAIL_WINDOW_MS ? prev.count : 0;
+    if (count >= 2) return { kind: "error", text: t("loop.failed_stop") };
+    const o = await fn();
+    if (o.kind === "error") {
+      failures.set(key, { count: count + 1, at: now });
+      const stop = t("loop.failed_stop");
+      if (count + 1 === 2 && !o.text.includes(stop)) return { kind: "error", text: `${o.text} ${stop}` };
+    } else failures.delete(key);
+    return o;
+  };
   const decision = (name: string) => {
     const tool = byName.get(name);
     return tool ? decide(tool.name, tool.risk, policy) : undefined;
@@ -57,6 +81,10 @@ export function createRunner(tools: ToolDef[], policy: PolicyRules | undefined, 
     decision,
     title,
     explain,
+    attempt,
+    get writes() {
+      return writes;
+    },
     async run(name, args, opts = {}) {
       const tool = byName.get(name);
       const d = decision(name);
@@ -71,11 +99,17 @@ export function createRunner(tools: ToolDef[], policy: PolicyRules | undefined, 
         const details = parsed.error.issues.map((i) => `${i.path.join(".") || "input"}: ${i.message}`).join("; ");
         return { kind: "error", text: t("error.invalid_input", { tool: name, details }) };
       }
-      try {
-        return { kind: "ok", data: await tool.run(parsed.data as Record<string, unknown>) };
-      } catch (e) {
-        return { kind: "error", text: explain(e) };
-      }
+      const exec = async (): Promise<Outcome> => {
+        if (tool.risk !== "read") writes++; // even a failed command may have changed something
+        try {
+          const data = await tool.run(parsed.data as Record<string, unknown>);
+          return { kind: "ok", data };
+        } catch (e) {
+          return { kind: "error", text: explain(e) };
+        }
+      };
+      // The panel's own clicks (loopGuard: false) may retry a device that is offline; the AI may not loop.
+      return opts.loopGuard === false ? exec() : attempt(`${name}:${JSON.stringify(rest)}`, exec);
     },
   };
 }

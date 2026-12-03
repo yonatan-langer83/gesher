@@ -132,17 +132,17 @@ Switcher setup (bridge, finding device ids): [docs/connectors/switcher.md](docs/
 
 | Tool | Risk | What it does |
 |---|---|---|
-| `gesher_list_devices` | read | Every device by site and room, with aliases and what it `can` do; filters: site, room, kind |
-| `gesher_get_status` | read | State of any device, with `state_source` (measured / reported / assumed) |
-| `gesher_set_power` | write | On/off for any device; `minutes` for auto-off (water heaters always get one) |
+| `gesher_list_devices` | read | Its description already holds the list of your devices (one short line each), so the AI acts by name without calling it; call it for details (`detail: true`) or filters: site, room, kind |
+| `gesher_get_status` | read | State of one or several devices, with `state_source` (measured / reported / assumed); a reading under 10 s old is reused, with its age |
+| `gesher_set_power` | write | On/off for one or several devices (one confirmation for all); the answer includes the new state; `minutes` for auto-off (water heaters always get one) |
 | `gesher_set_climate` | write | Any AC: on/off, mode, target °C, fan |
 | `gesher_list_schedules` / `gesher_create_schedule` / `gesher_delete_schedule` | read / write | Schedules stored on the device; once by default, repeating only when asked |
-| `gesher_rename_device` / `gesher_rename_place` | write | Rename a device, move it to another place or room, set other names; rename a place. Saved to `config.json` (backup kept) |
+| `gesher_rename` | write | Rename a device, move it to another place or room, set other names; or rename a place. Names that look like commands, code or instructions are refused. Saved to `config.json` (backup kept) |
 | `gesher_panel` | read | The device panel (below); optional filters: place, room, provider, kind, one device, schedules |
 
 Provider tools add what only one brand has (Switcher schedules, solar data). **The full, always-current list with inputs and risk: [docs/API.md](docs/API.md)** (generated from the code).
 
-With many providers, set `"tools": "core"` in `config.json`: the AI then sees the shared tools plus only the provider tools they don't cover.
+**What it costs:** a chat starts with 9 tools, about 8,000 characters (roughly 2,000 tokens) for the demo home, its 6 devices included. "Turn on the light" is one call. The budgets are tested on every change ([requirements](docs/design/EFFICIENCY.md)). Since 0.5.3 the AI sees only these shared tools plus provider tools they don't cover; set `"tools": "all"` in `config.json` to also show every provider's own tools.
 
 ---
 

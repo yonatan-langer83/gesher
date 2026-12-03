@@ -91,7 +91,7 @@ async function connect(cfg: AppConfig) {
   const f = fakeFetch();
   const clock = { now: new Date(START) };
   const dataDir = mkdtempSync(join(tmpdir(), "gesher-data-"));
-  const server = createServer(cfg, { fetch: f.impl, now: () => clock.now, dataDir });
+  const server = createServer({ tools: "all", ...cfg }, { fetch: f.impl, now: () => clock.now, dataDir });
   const client = new Client({ name: "test", version: "0" });
   const [a, b] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(a), client.connect(b)]);
@@ -122,11 +122,11 @@ test("loop guard blocks the 4th identical call within the window", () => {
   assert.equal(g.check("x", { a: 1 }), false);
 });
 
-test("all tools are listed", async () => {
+test("all tools are listed with tools: all", async () => {
   const { client } = await connect(config);
   const names = (await client.listTools()).tools.map((t) => t.name).sort();
   assert.deepEqual(names, [
-    "gesher_create_schedule", "gesher_delete_schedule", "gesher_get_status", "gesher_list_devices", "gesher_list_schedules", "gesher_panel", "gesher_rename_device", "gesher_rename_place", "gesher_set_climate", "gesher_set_power", "sensibo_list_acs", "sensibo_set_ac", "shelly_get_status", "shelly_list_devices",
+    "gesher_create_schedule", "gesher_delete_schedule", "gesher_get_status", "gesher_list_devices", "gesher_list_schedules", "gesher_panel", "gesher_rename", "gesher_set_climate", "gesher_set_power", "sensibo_list_acs", "sensibo_set_ac", "shelly_get_status", "shelly_list_devices",
     "shelly_set_switch", "solaredge_overview", "solaredge_power_now",
     "switcher_ac_get_status", "switcher_ac_set",
     "switcher_create_schedule", "switcher_delete_schedule", "switcher_get_status",
@@ -177,7 +177,7 @@ test("denied tools are hidden; API keys never appear in errors", async () => {
   assert.equal(names.includes("shelly_set_switch"), false);
 
   const failing = (async () => new Response("bad key", { status: 403 })) as typeof fetch;
-  const server = createServer(config, { fetch: failing, dataDir: mkdtempSync(join(tmpdir(), "gesher-data-")) });
+  const server = createServer({ tools: "all", ...config }, { fetch: failing, dataDir: mkdtempSync(join(tmpdir(), "gesher-data-")) });
   const c = new Client({ name: "t", version: "0" });
   const [a, b] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(a), c.connect(b)]);
@@ -213,7 +213,7 @@ test("hebrew: titles, confirmations, safety and errors come from the Hebrew cata
     (await call("shelly_set_switch", { device: "boiler", on: true, minutes: 240, confirm: true })).text,
     "מגבלת בטיחות: זמן הפעלה של 240 דקות לדוד חורג מהמגבלה של 60 דקות.",
   );
-  assert.match((await call("shelly_get_status", { device: "nope" })).text, /^המכשיר "nope" לא מוכר\. מכשירים מוגדרים: boiler\.$/);
+  assert.match((await call("shelly_get_status", { device: "nope" })).text, /^המכשיר "nope" לא מוכר\. השמות הקרובים ביותר: Dud shemesh\.$/);
 });
 
 test("config saved by Windows PowerShell (with a byte-order mark) still loads", () => {
@@ -246,7 +246,7 @@ test("device is required when several are configured, with a translated message"
   const { call, calls } = await connect(two);
   const r = await call("shelly_get_status", {});
   assert.equal(r.isError, true);
-  assert.equal(r.text, "מוגדרים כמה מכשירים. יש לבחור אחד מהם: boiler, lights.");
+  assert.equal(r.text, "הקריאה הגיעה בלי שם מכשיר, ולכן שום דבר לא בוצע. בדרך כלל האפליקציה איבדה את הפרטים: אותה קריאה שוב לא תעזור. כדאי לספר למשתמש או לפתוח שיחה חדשה. מכשירים: Dud, Lights.");
   assert.equal(calls.length, 0);
 });
 
@@ -256,18 +256,18 @@ test("switcher schedules: list, ask first, repeating only when days are given, m
   assert.equal(list[0].schedule_id, "0");
   assert.deepEqual(list[0].days, ["SUNDAY", "MONDAY"]);
 
-  const ask = await call("switcher_create_schedule", { start: "06:00", duration_minutes: 45, days: ["Thursday"] });
+  const ask = await call("switcher_create_schedule", { device: "dud", start: "06:00", duration_minutes: 45, days: ["Thursday"] });
   assert.match(ask.text, /Confirmation needed/);
   assert.equal(calls.some((c) => c.includes("create_schedule")), false);
 
-  const weekly = JSON.parse((await call("switcher_create_schedule", { start: "06:00", duration_minutes: 45, days: ["Thursday"], confirm: true })).text);
+  const weekly = JSON.parse((await call("switcher_create_schedule", { device: "dud", start: "06:00", duration_minutes: 45, days: ["Thursday"], confirm: true })).text);
   assert.deepEqual(weekly.repeats, ["Thursday"]);
   assert.equal(weekly.schedule_id, "1"); // the new id, read back from the device
 
-  await call("switcher_create_schedule", { start: "23:30", duration_minutes: 30, days: ["Friday"], confirm: true });
+  await call("switcher_create_schedule", { device: "dud", start: "23:30", duration_minutes: 30, days: ["Friday"], confirm: true });
   assert.ok(calls.some((c) => c.endsWith(' {"start":"23:30","stop":"00:00","days":["Friday"]}')));
 
-  const del = JSON.parse((await call("switcher_delete_schedule", { schedule_id: "0", confirm: true })).text);
+  const del = JSON.parse((await call("switcher_delete_schedule", { device: "dud", schedule_id: "0", confirm: true })).text);
   assert.equal(del.deleted, "0");
   assert.equal(device.schedules.some((x) => x.schedule_id === "0"), false);
 });
@@ -276,12 +276,12 @@ test("switcher schedules: one-time by default — later today stays one-time; to
   const { call, calls, device, clock } = await connect(config);
 
   // 21:00 is later today (clock: Wed 19:30): a true one-time schedule, default duration 45 → but boiler limit is 60, fine.
-  const today = JSON.parse((await call("switcher_create_schedule", { start: "21:00", confirm: true })).text);
+  const today = JSON.parse((await call("switcher_create_schedule", { device: "dud", start: "21:00", confirm: true })).text);
   assert.equal(today.one_time, true);
   assert.ok(calls.some((c) => c.endsWith(' {"start":"21:00","stop":"21:45","days":[]}')));
 
   // 06:00 has passed today: stored as Thursday (tomorrow) and remembered for deletion.
-  const tomorrow = JSON.parse((await call("switcher_create_schedule", { start: "06:00", duration_minutes: 30, confirm: true })).text);
+  const tomorrow = JSON.parse((await call("switcher_create_schedule", { device: "dud", start: "06:00", duration_minutes: 30, confirm: true })).text);
   assert.equal(tomorrow.one_time, true);
   assert.match(tomorrow.runs, /tomorrow \(Thursday\) 06:00–06:30/);
   assert.ok(calls.some((c) => c.endsWith(' {"start":"06:00","stop":"06:30","days":["Thursday"]}')));
@@ -306,31 +306,31 @@ test("switcher schedules: one-time by default — later today stays one-time; to
 test("switcher schedules: device that ignores the change is reported, not claimed as success", async () => {
   const { call, device } = await connect(config);
   device.dropCreates = true;
-  const notSaved = await call("switcher_create_schedule", { start: "21:00", duration_minutes: 10, confirm: true });
+  const notSaved = await call("switcher_create_schedule", { device: "dud", start: "21:00", duration_minutes: 10, confirm: true });
   assert.equal(notSaved.isError, true);
   assert.match(notSaved.text, /did not confirm the schedule 21:00–21:10/);
 
   device.ignoreDeletes = true;
-  const notDeleted = await call("switcher_delete_schedule", { schedule_id: "0", confirm: true });
+  const notDeleted = await call("switcher_delete_schedule", { device: "dud", schedule_id: "0", confirm: true });
   assert.equal(notDeleted.isError, true);
   assert.match(notDeleted.text, /did not confirm deleting schedule 0/);
 });
 
 test("switcher: default duration — boiler turns on for 45 minutes unless told otherwise; limit and bad time refused", async () => {
   const { call, calls } = await connect({ ...config, limits: { boilerMaxMinutes: 90 } });
-  await call("switcher_set_power", { on: true, confirm: true });
+  await call("switcher_set_power", { device: "dud", on: true, confirm: true });
   assert.ok(calls.some((c) => c.startsWith("POST http://192.168.1.10:8000/switcher/turn_on") && c.endsWith(' {"minutes":45}')));
 
-  const tooLong = await call("switcher_create_schedule", { start: "21:00", duration_minutes: 120, confirm: true });
+  const tooLong = await call("switcher_create_schedule", { device: "dud", start: "21:00", duration_minutes: 120, confirm: true });
   assert.match(tooLong.text, /Safety limit/);
-  const bad = await call("switcher_create_schedule", { start: "6am", confirm: true });
+  const bad = await call("switcher_create_schedule", { device: "dud", start: "6am", confirm: true });
   assert.equal(bad.isError, true);
   assert.equal(calls.some((c) => c.includes("create_schedule")), false);
 });
 
 test("switcher one-time cleanup never deletes a reused id: schedule deleted in the app, slot reused by a weekly one", async () => {
   const { call, device, clock } = await connect(config);
-  const once = JSON.parse((await call("switcher_create_schedule", { start: "06:00", duration_minutes: 30, confirm: true })).text);
+  const once = JSON.parse((await call("switcher_create_schedule", { device: "dud", start: "06:00", duration_minutes: 30, confirm: true })).text);
   const id = once.schedule_id as string;
 
   // The user deletes it in the Switcher app, then creates a weekly 07:00 schedule that gets the same id.
@@ -358,17 +358,17 @@ test("switcher AC (Breeze): status, safe turn-on when the stored target is 0, li
   assert.equal(st.state_source, "assumed");
 
   // "Turn on the AC": stored target 0 would become the remote's minimum; Gesher sends 24 instead.
-  const on = JSON.parse((await call("switcher_ac_set", { on: true, confirm: true })).text);
+  const on = JSON.parse((await call("switcher_ac_set", { device: "ac", on: true, confirm: true })).text);
   assert.deepEqual(on.sent, { remote_id: "ELEC7014", device_state: "on", target_temp: 24 });
   assert.ok(calls.some((c) => c.startsWith("PATCH http://192.168.1.10:8000/switcher/control_breeze_device?type=breeze&id=d4e5f6")));
   assert.equal(on.on, true);
 
   const before = calls.length;
-  const cold = await call("switcher_ac_set", { target_temperature_c: 10, confirm: true });
+  const cold = await call("switcher_ac_set", { device: "ac", target_temperature_c: 10, confirm: true });
   assert.match(cold.text, /Safety limit/);
   assert.equal(calls.slice(before).some((c) => c.includes("control_breeze_device")), false);
 
-  const heat = JSON.parse((await call("switcher_ac_set", { on: true, mode: "heat", target_temperature_c: 22, fan_level: "high", swing: true, confirm: true })).text);
+  const heat = JSON.parse((await call("switcher_ac_set", { device: "ac", on: true, mode: "heat", target_temperature_c: 22, fan_level: "high", swing: true, confirm: true })).text);
   assert.deepEqual(heat.sent, { remote_id: "ELEC7014", device_state: "on", thermostat_mode: "heat", target_temp: 22, fan_level: "high", thermostat_swing: "on" });
 });
 
@@ -384,17 +384,17 @@ test("infrared ACs: a settings change without explicit on/off is refused, so it 
   const { call, calls } = await connect({ ...config, language: "he" });
 
   // The Breeze remembers "off", but someone turned the AC on with its own remote. "Set it to 22" must not send "off + 22".
-  const r = await call("switcher_ac_set", { target_temperature_c: 22, confirm: true });
+  const r = await call("switcher_ac_set", { device: "ac", target_temperature_c: 22, confirm: true });
   assert.equal(r.isError, true);
   assert.match(r.text, /^יש לציין אם המזגן צריך להיות דלוק או כבוי/);
   assert.equal(calls.some((c) => c.includes("control_breeze_device")), false);
 
   // Explicit off with a new temperature is fine: the AC ends off, with 22 stored for next time.
-  const off = JSON.parse((await call("switcher_ac_set", { on: false, target_temperature_c: 22, confirm: true })).text);
+  const off = JSON.parse((await call("switcher_ac_set", { device: "ac", on: false, target_temperature_c: 22, confirm: true })).text);
   assert.equal(off.sent.device_state, "off");
 
   // Nothing to change at all.
-  const none = await call("switcher_ac_set", { confirm: true });
+  const none = await call("switcher_ac_set", { device: "ac", confirm: true });
   assert.match(none.text, /אין מה לשנות/);
 
   // Sensibo (also infrared) follows the same rule.
@@ -430,13 +430,15 @@ test("device naming: one directory across brands by site and room; tools accept 
   };
   const { call, calls } = await connect(multi);
 
-  const all = JSON.parse((await call("gesher_list_devices", {})).text) as { id: string; kind: string; connector: string; site: string }[];
+  const all = JSON.parse((await call("gesher_list_devices", { detail: true })).text) as { id: string; kind: string; connector: string; site: string }[];
   assert.equal(all.length, 5);
   assert.deepEqual(all.find((d) => d.id === "tlv-shutters"), { id: "tlv-shutters", name: "Shutters", site: "Tel Aviv office", room: "Meeting room 4", kind: "other", connector: "shelly", vendor: "Shelly (Allterco)", can: ["status", "power"] });
 
-  const haifa = JSON.parse((await call("gesher_list_devices", { site: "haifa", kind: "ac" })).text) as { id: string }[];
+  const haifa = JSON.parse((await call("gesher_list_devices", { site: "haifa", kind: "ac", detail: true })).text) as { id: string }[];
   assert.deepEqual(haifa.map((d) => d.id), ["haifa-ac"]);
-  const room4 = JSON.parse((await call("gesher_list_devices", { room: "meeting room 4" })).text) as { id: string }[];
+  // Without detail: one short line per device.
+  assert.equal((await call("gesher_list_devices", { site: "haifa" })).text, "- מזגן משרד [haifa-ac] (also: office AC, המזגן במשרד) – Haifa office / My office: status, power, climate");
+  const room4 = JSON.parse((await call("gesher_list_devices", { room: "meeting room 4", detail: true })).text) as { id: string }[];
   assert.deepEqual(room4.map((d) => d.id).sort(), ["tlv-ac", "tlv-shutters"]);
 
   // By alias, in English or Hebrew, case-insensitive.

@@ -76,7 +76,7 @@ const config: AppConfig = {
 
 async function connect(overrides?: Record<string, string>) {
   const b = bridge(overrides);
-  const server = createServer(config, { fetch: b.impl, dataDir: mkdtempSync(join(tmpdir(), "gesher-c-")) });
+  const server = createServer({ tools: "all", ...config }, { fetch: b.impl, dataDir: mkdtempSync(join(tmpdir(), "gesher-c-")) });
   const client = new Client({ name: "contract", version: "0" });
   const [x, y] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(x), client.connect(y)]);
@@ -112,7 +112,7 @@ test("Breeze state answer → Gesher AC status", async () => {
 
 test("bridge 404 on delete: readable error, login key never shown", async () => {
   const { call } = await connect({ "/switcher/get_schedules": "get_schedules.empty.json" });
-  const r = await call("switcher_delete_schedule", { schedule_id: "0", confirm: true });
+  const r = await call("switcher_delete_schedule", { device: "דוד שמש", schedule_id: "0", confirm: true });
   assert.equal(r.isError, true);
   assert.match(r.text, /schedule 0 does not exist/);
   assert.doesNotMatch(r.text, /key=04/);

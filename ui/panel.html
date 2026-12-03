@@ -193,7 +193,7 @@ function render() {
       editing?.type === "site" && editing.name === site
         ? el("h2", {}, el("form", { class: "rename", onsubmit: async (e) => {
               e.preventDefault();
-              const err = await call("gesher_rename_place", { site, new_name: String(new FormData(e.target).get("name")), confirm: true });
+              const err = await call("gesher_rename", { place: site, new_name: String(new FormData(e.target).get("name")), confirm: true });
               if (err) { all[0].error = err; render(); return; }
               editing = null; await refresh({ ...(data.filter ?? {}), site: undefined });
             } },
@@ -252,7 +252,7 @@ function renameForm(d) {
       e.preventDefault();
       const f = new FormData(e.target);
       const aliases = String(f.get("aliases")).split(",").map((x) => x.trim()).filter(Boolean);
-      const err = await call("gesher_rename_device", { device: d.id, name: String(f.get("name")), site: String(f.get("site")),
+      const err = await call("gesher_rename", { device: d.id, name: String(f.get("name")), site: String(f.get("site")),
         room: String(f.get("room")), aliases, confirm: true });
       if (err) { d.error = err; render(); return; }
       editing = null; await refresh();
@@ -420,8 +420,19 @@ async function refresh(next) {
   busy = true; render();
   try {
     const r = await app.callServerTool({ name: "gesher_panel", arguments: filter });
-    if (r.structuredContent) { data = r.structuredContent; syncOpen(); }
+    if (r.structuredContent) { data = r.structuredContent; syncOpen(); tellModel(); }
   } finally { busy = false; render(); }
+}
+
+/**
+ * While the panel is open, Claude sees what the user sees: one short line per device
+ * (docs/design/EFFICIENCY.md R12). Only where the app supports it; never required.
+ */
+function tellModel() {
+  if (!data || !app.getHostCapabilities?.()?.updateModelContext) return;
+  const state = (d) => d.error ? L("error") : d.on === true ? L("on") : d.on === false ? L("off") : L("unknown");
+  const lines = data.devices.map((d) => `- ${d.label}: ${state(d)}${d.state_source ? ` (${d.state_source})` : ""}`);
+  app.updateModelContext({ content: [{ type: "text", text: `${L("model_context")}\n${lines.join("\n")}` }] }).catch(() => {});
 }
 
 /** Schedules that came with the data (opened with schedules: true) are shown open. */
@@ -430,7 +441,7 @@ function syncOpen() {
 }
 
 const app = new ExtApps.App({ name: "Gesher panel", version: "1" });
-app.ontoolresult = (r) => { if (r.structuredContent) { data = r.structuredContent; syncOpen(); render(); } };
+app.ontoolresult = (r) => { if (r.structuredContent) { data = r.structuredContent; syncOpen(); render(); tellModel(); } };
 const useHost = (ctx) => {
   if (!ctx) return;
   host = { ...(host ?? {}), ...ctx };

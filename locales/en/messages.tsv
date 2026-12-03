@@ -10,8 +10,8 @@ safety.boiler_max	A boiler runtime of {minutes} minutes exceeds the limit of {ma
 safety.ac_range	The target temperature {temp}°C is outside the allowed range ({min}–{max}°C).
 
 # Errors
-error.unknown_device	Unknown device "{device}". Configured devices: {known}.
-error.device_required	Several devices are configured. Choose one: {known}.
+error.unknown_device	Unknown device "{device}". Closest names: {known}.
+error.device_required	The call arrived without a device name, so nothing was done. Usually the app dropped the details: the same call again won't help. Tell the user, or start a new chat. Devices: {known}.
 error.unknown_device_lookup	Unknown device "{device}". Use {tool} to see the available devices.
 error.duration_too_long	A schedule can last at most {max} minutes.
 error.schedule_not_confirmed	The Switcher did not confirm the schedule {start}–{stop}: it is not in the device's schedule list. Check the Switcher app before trying again, to avoid duplicates.
@@ -127,8 +127,6 @@ panel.site_count	{on} of {total} on
 error.rename_conflict	That name is already taken in this place: {details}
 error.rename_not_in_config	"{device}" isn't in config.json, so it can't be renamed there.
 error.unknown_site	There is no place called "{site}". Places: {known}
-tool.gesher_rename_device.title	Rename or move a device
-tool.gesher_rename_place.title	Rename a place
 panel.rename	Rename
 panel.rename_place	Rename place
 panel.save	Save
@@ -174,3 +172,15 @@ setup.looks_like_command	"{text}" looks like a terminal command, not a name. Typ
 setup.confirm_device	Add "{name}" in {where} (other names: {aliases})?
 setup.update_npx	A newer Gesher is available ({current} → {latest}). Run "npx gesher@latest setup" to use it.
 setup.update_source	A newer Gesher is available ({current} → {latest}). In the gesher folder: git pull, npm ci, npm run build.
+
+# Simple, low-token control (docs/design/EFFICIENCY.md)
+tool.gesher_rename.title	Rename a device or a place
+error.rename_target	Give either a device (to rename or move it) or a place (to rename it), not both.
+error.too_many_devices	At most {max} devices in one call.
+loop.failed_stop	This exact call has already failed twice. Stop retrying and tell the user what went wrong.
+name.problem.too_long	"{name}" is too long for a name (at most 40 characters).
+name.problem.control	"{name}" contains line breaks or hidden characters; use plain text.
+name.problem.command	"{name}" looks like a terminal command, not a name.
+name.problem.markup	"{name}" contains links or code characters; use plain text.
+name.problem.instruction	"{name}" reads like an instruction to the AI, not a name.
+panel.model_context	The user sees the Gesher panel. Current state:

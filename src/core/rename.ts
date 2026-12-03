@@ -1,6 +1,7 @@
 import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { z } from "zod";
 import type { AppConfig } from "./config.js";
+import { nameProblem } from "./names.js";
 import { findDevice, normalizeName, UserError, type DirectoryEntry, type ToolDef } from "./types.js";
 
 /**
@@ -37,12 +38,20 @@ export function renameTools(
   directory: DirectoryEntry[],
   check: (proposed: DirectoryEntry[]) => void,
   configPath: string | undefined,
+  onChange: () => void = () => {},
 ): ToolDef[] {
   const configDevice = (section: unknown, id: string): Naming | undefined =>
     ((section as { devices?: Naming[] } | undefined)?.devices ?? []).find((d) => d.id === id);
 
   /** Validate, write the file, then change the running copy. All or nothing. */
   const commit = (changes: { entry: DirectoryEntry; change: NameChange }[]) => {
+    // Names are read by the AI in every chat: refuse commands, markup and instructions (names.ts).
+    for (const { change } of changes) {
+      for (const value of [change.name, change.site, change.room, ...(change.aliases ?? [])]) {
+        const problem = value === undefined || value.trim() === "" ? undefined : nameProblem(value);
+        if (problem) throw new UserError(`name.problem.${problem}`, { name: value!.trim() });
+      }
+    }
     const proposed = directory.map((d) => {
       const hit = changes.find((c) => c.entry === d);
       if (!hit) return d;
@@ -72,27 +81,41 @@ export function renameTools(
       if (live) apply(live, change); // the connector's own lookup
       apply(entry, change); // the shared directory
     }
+    onChange();
   };
 
   const view = (d: DirectoryEntry) => ({ device: d.id, name: d.name, aliases: d.aliases ?? [], site: d.site ?? null, room: d.room ?? null });
 
   return [
     {
-      name: "gesher_rename_device",
+      name: "gesher_rename",
       description:
-        "Rename a device or move it to another place / room, or set its aliases (other names people use for it). " +
-        "Only the fields given change; an empty site or room removes it. Names must stay unique within a place. " +
-        "Saved to Gesher's configuration.",
+        "Rename a device (`device` + any of name, aliases, site, room; empty site/room removes it) " +
+        "or a place (`place` + `new_name`). Saved to Gesher's configuration.",
       risk: "write",
       input: {
-        device: z.string().describe("Device id, name or alias (see gesher_list_devices)"),
+        device: z.string().optional().describe("Device to rename or move"),
         name: z.string().min(1).optional(),
-        aliases: z.array(z.string()).optional().describe("Replaces the current aliases"),
-        site: z.string().optional().describe("Place, e.g. 'Home' or 'Haifa office'"),
+        aliases: z.array(z.string()).optional(),
+        site: z.string().optional().describe("Move the device to this place"),
         room: z.string().optional(),
+        place: z.string().optional().describe("Place to rename"),
+        new_name: z.string().min(1).optional().describe("New name for `place`"),
       },
       run: async (a) => {
-        const entry = findDevice(directory, a.device as string);
+        if ((a.device === undefined) === (a.place === undefined)) throw new UserError("error.rename_target");
+        if (a.place !== undefined) {
+          if (a.new_name === undefined) throw new UserError("error.nothing_to_change");
+          const from = normalizeName(a.place as string);
+          const hits = directory.filter((d) => d.site !== undefined && normalizeName(d.site) === from);
+          if (hits.length === 0) {
+            const known = [...new Set(directory.map((d) => d.site).filter(Boolean))].join(", ");
+            throw new UserError("error.unknown_site", { site: a.place as string, known });
+          }
+          commit(hits.map((entry) => ({ entry, change: { site: a.new_name as string } })));
+          return { place: (a.new_name as string).trim(), devices: hits.map((d) => d.id) };
+        }
+        const entry = findDevice(directory, a.device as string, { action: true });
         const change: NameChange = {
           ...(a.name !== undefined && { name: a.name as string }),
           ...(a.aliases !== undefined && { aliases: a.aliases as string[] }),
@@ -102,25 +125,6 @@ export function renameTools(
         if (Object.keys(change).length === 0) throw new UserError("error.nothing_to_change");
         commit([{ entry, change }]);
         return view(entry);
-      },
-    },
-    {
-      name: "gesher_rename_place",
-      description: "Rename a place (site) for every device in it, for example 'Office' to 'Haifa office'. Saved to Gesher's configuration.",
-      risk: "write",
-      input: {
-        site: z.string().describe("Current place name"),
-        new_name: z.string().min(1),
-      },
-      run: async (a) => {
-        const from = normalizeName(a.site as string);
-        const hits = directory.filter((d) => d.site !== undefined && normalizeName(d.site) === from);
-        if (hits.length === 0) {
-          const known = [...new Set(directory.map((d) => d.site).filter(Boolean))].join(", ");
-          throw new UserError("error.unknown_site", { site: a.site as string, known });
-        }
-        commit(hits.map((entry) => ({ entry, change: { site: a.new_name as string } })));
-        return { site: (a.new_name as string).trim(), devices: hits.map((d) => d.id) };
       },
     },
   ];

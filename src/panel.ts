@@ -7,7 +7,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { languageInfo, type Translate } from "./core/i18n.js";
 import type { Runner } from "./core/runner.js";
 import { z } from "zod";
-import { DEVICE_KINDS, findDevice, normalizeName, type Capability, type DirectoryEntry } from "./core/types.js";
+import { DEVICE_KINDS, deviceLabels, findDevice, normalizeName, type Capability, type DirectoryEntry } from "./core/types.js";
 import { allowedCapabilities, readStatus } from "./shared-tools.js";
 
 /**
@@ -27,13 +27,15 @@ const LABELS = [
   "source_hint.measured", "source_hint.reported", "source_hint.assumed",
   "site_count", "rename", "rename_place", "save", "name", "place", "room", "aliases", "aliases_hint", "float", "float_hint", "fullscreen", "back_inline", "count_on", "count_off", "count_problem",
   "filter", "all", "no_match", "schedules", "hide_schedules", "no_schedules", "once", "every", "delete",
-  "start", "repeat", "repeat_hint", "add_schedule",
+  "start", "repeat", "repeat_hint", "add_schedule", "model_context",
   "day.mon", "day.tue", "day.wed", "day.thu", "day.fri", "day.sat", "day.sun",
 ];
 
 export interface PanelDevice {
   id: string;
   name: string;
+  /** How the panel names it to the AI: "name (site)", or the id if a name fails the check (names.ts). */
+  label: string;
   site?: string;
   room?: string;
   kind: string;
@@ -127,6 +129,7 @@ export async function collectPanel(deps: PanelDeps, filter: PanelFilter = {}): P
     const card: PanelDevice = {
       id: d.id,
       name: d.name ?? d.id,
+      label: `${deviceLabels([d])[0]} [${d.id}]`,
       ...(d.site !== undefined && { site: d.site }),
       ...(d.room !== undefined && { room: d.room }),
       kind: d.kind,
@@ -220,10 +223,8 @@ export function registerPanel(server: McpServer, deps: PanelDeps): void {
     {
       title,
       description:
-        "Open the Gesher panel: a visual overview of devices by site and room, with live state, " +
-        "where the state comes from (measured / reported / assumed), on/off buttons and schedules. " +
-        "Use it when the user asks to see or open their devices, home or office. Every filter is optional: " +
-        "'panel for the Haifa office' → site; 'only Switcher' → provider; 'the boiler's schedules' → device + schedules: true.",
+        "Show the user a panel of their devices (live state, on/off buttons, schedules) when they ask to see them. " +
+        "Filters are optional, e.g. 'the boiler's schedules' → device + schedules: true.",
       inputSchema: {
         site: z.string().optional().describe("Only this place"),
         room: z.string().optional().describe("Only this room"),

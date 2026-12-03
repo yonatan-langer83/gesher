@@ -208,16 +208,17 @@ test("shared tools respect the policy: a denied vendor tool can't be reached thr
   const { client } = await connect({ ...base, policy: { switcher_set_power: "deny" } });
   const r = (await client.callTool({ name: "gesher_set_power", arguments: { device: "boiler", on: true, confirm: true } })) as { content: { text: string }[]; isError?: boolean };
   assert.equal(r.isError, true);
-  const list = JSON.parse(((await client.callTool({ name: "gesher_list_devices", arguments: {} })) as { content: { text: string }[] }).content[0]!.text);
+  const list = JSON.parse(((await client.callTool({ name: "gesher_list_devices", arguments: { detail: true } })) as { content: { text: string }[] }).content[0]!.text);
   assert.deepEqual(list.find((d: { id: string }) => d.id === "boiler").can, ["status", "schedules"]);
 });
 
-test('"core" tool mode: shared tools replace the covered vendor tools, the rest stay', async () => {
-  const { client } = await connect({ ...base, tools: "core" });
+test('"core" tool mode (the default): shared tools replace the covered vendor tools, the rest stay', async () => {
+  const { client } = await connect({ ...base, tools: undefined, connectors: { ...base.connectors, solaredge: { apiKey: "K", siteId: "1" } } });
   const names = (await client.listTools()).tools.map((x) => x.name).sort();
   assert.ok(names.includes("gesher_set_power") && names.includes("gesher_create_schedule"));
   for (const covered of ["switcher_set_power", "switcher_get_status", "switcher_ac_set", "shelly_set_switch", "switcher_create_schedule"]) assert.ok(!names.includes(covered), covered);
-  assert.ok(names.includes("switcher_list_devices"), "tools no capability covers stay");
+  assert.ok(!names.includes("switcher_list_devices"), "gesher_list_devices covers each connector's own list");
+  assert.ok(names.includes("solaredge_power_now"), "tools no capability covers stay");
 });
 
 test("the runner checks input against the tool's schema even when called internally", async () => {

@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import type { AppConfig } from "../core/config.js";
 import type { Translate } from "../core/i18n.js";
+import { looksLikeCommand, nameProblem } from "../core/names.js";
 import { normalizeName } from "../core/types.js";
 import type { FoundSwitcher } from "./switcher-discovery.js";
 
@@ -39,17 +40,7 @@ export function newer(a: string, b: string): boolean {
   return false;
 }
 
-/** Terminal commands people paste by mistake while the setup is asking for names. */
-export function looksLikeCommand(text: string): boolean {
-  const t = text.trim();
-  return (
-    /^git\s+(pull|clone|status|push|tag|checkout|fetch|log)\b/i.test(t) ||
-    /^npm\s+(ci|i|install|run|test|start|publish|login)\b/i.test(t) ||
-    /^(npx|pip|winget|docker)\s+\S/i.test(t) ||
-    /^node\s+\S+\.(m?js|cjs)\b/i.test(t) ||
-    /^cd\s+[~./\\A-Za-z]:?/.test(t) && /[\\/]/.test(t)
-  );
-}
+export { looksLikeCommand } from "../core/names.js";
 
 export const BRIDGE_COMMAND = "docker run -d --restart unless-stopped -p 8000:8000 --name switcher_webapi tomerfi/switcher_webapi:latest";
 const YES = new Set(["y", "yes", "כ", "כן"]);
@@ -96,8 +87,9 @@ export async function runSetup(deps: WizardDeps): Promise<AppConfig> {
   const askText = async (question: string, fallback: string): Promise<string> => {
     for (;;) {
       const a = (await io.ask(question, fallback)).trim();
-      if (!looksLikeCommand(a)) return a;
-      io.say(t("setup.looks_like_command", { text: a }));
+      if (looksLikeCommand(a)) io.say(t("setup.looks_like_command", { text: a }));
+      else if (nameProblem(a)) io.say(t(`name.problem.${nameProblem(a)}`, { name: a }));
+      else return a;
     }
   };
   /** Ask name, place, room, other names; names stay unique within a place; confirmed before it is added. */

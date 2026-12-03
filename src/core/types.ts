@@ -1,5 +1,6 @@
 import type { ZodRawShape } from "zod";
 import type { Params, Translate } from "./i18n.js";
+import { nameProblem } from "./names.js";
 
 /**
  * How dangerous a tool is. Drives the default permission:
@@ -183,14 +184,15 @@ export class SafetyError extends TranslatedError {}
 export class UserError extends TranslatedError {}
 
 /**
- * Shared helper: find a configured device by id or throw a translated error.
- * With exactly one device configured, the id may be left out ("what's the boiler doing?").
+ * Shared helper: find a configured device by id, name, alias or "site / name", or throw a translated error.
+ * With exactly one device configured, a read may leave the name out ("what's the boiler doing?").
+ * An action never may: a call that lost its arguments must not switch anything (EFFICIENCY.md R6).
  */
-export function findDevice<D extends { id: string; name?: string; aliases?: string[]; site?: string }>(devices: D[], ref: string | undefined): D {
-  const known = devices.map((x) => x.id).join(", ");
+type Findable = { id: string; name?: string; aliases?: string[]; site?: string };
+export function findDevice<D extends Findable>(devices: D[], ref: string | undefined, opts: { action?: boolean } = {}): D {
   if (ref === undefined || ref.trim() === "") {
-    if (devices.length === 1) return devices[0]!;
-    throw new UserError("error.device_required", { known });
+    if (devices.length === 1 && !opts.action) return devices[0]!;
+    throw new UserError("error.device_required", { known: deviceLabels(devices).slice(0, 10).join(", ") });
   }
   const byId = devices.find((x) => x.id === ref);
   if (byId) return byId;
@@ -214,7 +216,47 @@ export function findDevice<D extends { id: string; name?: string; aliases?: stri
     const example = first.site ? `${first.site} / ${namePart.trim()}` : first.id;
     throw new UserError("error.device_ambiguous", { device: ref, matches, example });
   }
-  throw new UserError("error.unknown_device", { device: ref, known });
+  throw new UserError("error.unknown_device", { device: ref, known: closestLabels(devices, namePart).join(", ") });
+}
+
+/** "name (site)" for each device, or the id when a name can't be shown (see names.ts). */
+export function deviceLabels(devices: Findable[]): string[] {
+  return devices.map(label);
+}
+function label(d: Findable): string {
+  const name = d.name && !nameProblem(d.name) ? d.name : d.id;
+  const site = d.site && !nameProblem(d.site) ? d.site : undefined;
+  return site ? `${name} (${site})` : name;
+}
+
+/** Up to 5 devices whose names look most like what was asked; all of them if there are few. */
+function closestLabels(devices: Findable[], asked: string): string[] {
+  if (devices.length <= 5) return deviceLabels(devices);
+  const a = normalizeName(asked);
+  const score = (d: Findable) =>
+    Math.min(
+      ...[d.id, d.name, ...(d.aliases ?? [])]
+        .filter((n): n is string => n !== undefined && !nameProblem(n))
+        .map((n) => {
+          const b = normalizeName(n);
+          return b.includes(a) || a.includes(b) ? 0 : editDistance(a, b);
+        }),
+    );
+  return [...devices].sort((x, y) => score(x) - score(y)).slice(0, 5).map(label);
+}
+
+function editDistance(a: string, b: string): number {
+  const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = row[0]!;
+    row[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const cur = row[j]!;
+      row[j] = Math.min(row[j]! + 1, row[j - 1]! + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = cur;
+    }
+  }
+  return row[b.length]!;
 }
 
 export function normalizeName(s: string): string {

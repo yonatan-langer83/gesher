@@ -133,4 +133,4 @@ AI / panel click
   → connector tool (limits inside) → provider API                              src/connectors/<id>/
 ```
 
-With many providers, set `"tools": "core"` in `config.json`: the AI then sees the shared tools plus only the provider tools they don't cover, so the list stays short.
+By default (`"tools": "core"`, since 0.5.3) the AI sees the shared tools plus only the provider tools they don't cover, so the list stays short however many providers join. A new provider tool that a capability covers is therefore hidden from the AI; its own description still has to be clear for `"tools": "all"`. Keep descriptions short: the size of the tool list is tested ([EFFICIENCY.md](design/EFFICIENCY.md)).

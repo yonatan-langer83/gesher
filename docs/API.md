@@ -8,16 +8,15 @@ Every call goes through one pipeline: policy (allow / ask / deny) → loop guard
 
 | Tool | What it does | Inputs | Risk |
 |---|---|---|---|
-| `gesher_list_devices` | List ALL configured devices across all brands, grouped by site and room, with names and aliases. | `site`?: string, `room`?: string, `kind`?: string | read |
-| `gesher_rename_device` | Rename a device or move it to another place / room, or set its aliases (other names people use for it). | `device`: string, `name`?: string, `aliases`?: array, `site`?: string, `room`?: string | write, asks first |
-| `gesher_rename_place` | Rename a place (site) for every device in it, for example 'Office' to 'Haifa office'. | `site`: string, `new_name`: string | write, asks first |
-| `gesher_get_status` | Read the state of ANY device, whatever the brand: on/off, live values, and state_source (measured = seen on the device; reported = the vendor's service says so; assumed = last infrared command, unconfirmed). | `device`: string | read |
-| `gesher_set_power` | Turn ANY device on or off, whatever the brand. | `device`: string, `on`: boolean, `minutes`?: integer | write, asks first |
-| `gesher_set_climate` | Change an AC or heater, whatever the brand: mode, target temperature (°C), fan. | `device`: string, `on`: boolean, `mode`?: cool \| heat \| fan \| dry \| auto, `target_temperature_c`?: integer, `fan_level`?: low \| medium \| high \| auto | write, asks first |
-| `gesher_list_schedules` | List the schedules stored on a device (any brand that supports them): schedule_id, start_time, end_time, duration, days, recurring, one_time. | `device`: string | read |
-| `gesher_create_schedule` | Store a schedule on a device (any brand that supports them): switch on at `start` (HH:MM, local time) for `duration_minutes`. | `device`: string, `start`: string, `duration_minutes`?: integer, `days`?: array | write, asks first |
-| `gesher_delete_schedule` | Delete a stored schedule by its schedule_id (from gesher_list_schedules). | `device`: string, `schedule_id`: string | write, asks first |
-| `gesher_panel` | Open the Gesher panel: a visual overview of devices by site and room, with live state, where the state comes from (measured / reported / assumed), on/off buttons and schedules. | `site`?: string, `room`?: string, `provider`?: string, `kind`?: string, `device`?: string, `schedules`?: boolean | read |
+| `gesher_list_devices` | Your devices are listed below; act on them directly with the gesher_* tools, by name or [id]. | `site`?: string, `room`?: string, `kind`?: string, `detail`?: boolean | read |
+| `gesher_rename` | Rename a device (`device` + any of name, aliases, site, room; empty site/room removes it) or a place (`place` + `new_name`). | `device`?: string, `name`?: string, `aliases`?: array, `site`?: string, `room`?: string, `place`?: string, `new_name`?: string | write, asks first |
+| `gesher_get_status` | Read the state of one or several devices, any brand. | `device`?: any | read |
+| `gesher_set_power` | Turn one or several devices on or off, any brand; the answer includes the new state. | `device`?: any, `on`: boolean, `minutes`?: integer | write, asks first |
+| `gesher_set_climate` | Change an AC or heater, any brand: mode, target temperature (°C), fan. | `device`?: string, `on`: boolean, `mode`?: cool \| heat \| fan \| dry \| auto, `target_temperature_c`?: integer, `fan_level`?: low \| medium \| high \| auto | write, asks first |
+| `gesher_list_schedules` | List the schedules stored on a device: schedule_id, start and end time, days, recurring, one_time. | `device`?: string | read |
+| `gesher_create_schedule` | Store a schedule on a device: on at `start` (HH:MM, local time) for `duration_minutes`. | `device`?: string, `start`: string, `duration_minutes`?: integer, `days`?: array | write, asks first |
+| `gesher_delete_schedule` | Delete a stored schedule by its schedule_id (from gesher_list_schedules). | `device`?: string, `schedule_id`: string | write, asks first |
+| `gesher_panel` | Show the user a panel of their devices (live state, on/off buttons, schedules) when they ask to see them. | `site`?: string, `room`?: string, `provider`?: string, `kind`?: string, `device`?: string, `schedules`?: boolean | read |
 
 ## Capabilities by provider
 
@@ -32,16 +31,11 @@ Every call goes through one pipeline: policy (allow / ask / deny) → loop guard
 
 | Tool | What it does | Inputs | Risk |
 |---|---|---|---|
-| `sensibo_list_acs` | List all Sensibo-controlled ACs with room name, AC state, room temperature and humidity (measured). | – | read |
-| `sensibo_set_ac` | Turn an AC on/off or change mode, target temperature (°C) or fan level. | `id`?: string, `on`?: boolean, `mode`?: cool \| heat \| fan \| dry \| auto, `target_temperature_c`?: integer, `fan_level`?: string | write, asks first |
 
 ## Shelly (`shelly_*`)
 
 | Tool | What it does | Inputs | Risk |
 |---|---|---|---|
-| `shelly_list_devices` | List the configured Shelly relays (boiler, lights, pumps) with their role. | – | read |
-| `shelly_get_status` | Read on/off state, live power (W), voltage and total energy of a Shelly relay. | `device`?: string | read |
-| `shelly_set_switch` | Turn a Shelly relay on or off. | `device`?: string, `on`: boolean, `minutes`?: integer | write, asks first |
 
 ## SolarEdge (`solaredge_*`)
 
@@ -54,11 +48,3 @@ Every call goes through one pipeline: policy (allow / ask / deny) → loop guard
 
 | Tool | What it does | Inputs | Risk |
 |---|---|---|---|
-| `switcher_list_devices` | List the configured Switcher devices: water heater switches and plugs (role), and air conditioners (kind: ac). | – | read |
-| `switcher_get_status` | Read a Switcher device: on/off, live power (W), current (A), time left until auto-off and the auto-shutdown setting. | `device`?: string | read |
-| `switcher_set_power` | Turn a Switcher device on now, or off. | `device`?: string, `on`: boolean, `minutes`?: integer | write, asks first |
-| `switcher_list_schedules` | List the schedules stored on a Switcher device (they run on the device itself, even when this server is off): id, start and end time (local time), days, recurring, and whether Gesher will delete it after it runs once. | `device`?: string | read |
-| `switcher_create_schedule` | Schedule a Switcher device to switch on at `start` (HH:MM, local time) for `duration_minutes` (default: the device default, usually 45). | `device`?: string, `start`: string, `duration_minutes`?: integer, `days`?: array | write, asks first |
-| `switcher_delete_schedule` | Delete a schedule from the Switcher device, by its id from switcher_list_schedules. | `device`?: string, `schedule_id`: string | write, asks first |
-| `switcher_ac_get_status` | Read a Switcher Breeze air conditioner: on/off, mode, room temperature (°C, measured), target temperature (°C), fan level, swing. | `device`?: string | read |
-| `switcher_ac_set` | Control a Switcher Breeze air conditioner: on/off, mode, target temperature (°C), fan level, swing. | `device`?: string, `on`?: boolean, `mode`?: auto \| dry \| fan \| cool \| heat, `target_temperature_c`?: integer, `fan_level`?: low \| medium \| high \| auto, `swing`?: boolean | write, asks first |

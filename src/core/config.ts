@@ -12,9 +12,9 @@ export interface AppConfig {
   limits?: Partial<Limits>;
   policy?: PolicyRules;
   /**
-   * "all" (default): shared tools plus every connector tool.
-   * "core": shared tools only, plus connector tools they don't cover (schedules, solar…).
-   * Use "core" with many providers so the AI sees a short, stable tool list.
+   * "core" (default since 0.5.3): shared tools only, plus connector tools they don't cover (solar…).
+   *   The AI sees a short, stable tool list (docs/design/EFFICIENCY.md R2).
+   * "all": also every connector's own tools (switcher_set_power, shelly_set_switch, …).
    */
   tools?: "all" | "core";
   /** One section per connector id. A connector is enabled only if its section exists. */

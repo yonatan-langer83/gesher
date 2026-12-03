@@ -75,7 +75,7 @@ export const createSensibo: ConnectorFactory<SensiboConfig> = (config, ctx) => {
           "'Set the AC to 22' means on: true, target 22. If unclear, ask the user. Other fields you don't pass keep their value.",
         risk: "write",
         input: {
-          id: z.string().optional().describe("AC id, name or alias (see gesher_list_devices / sensibo_list_acs). May be omitted when there is only one AC."),
+          id: z.string().optional().describe("AC id, name or alias (see gesher_list_devices / sensibo_list_acs)."),
           on: z.boolean().optional(),
           mode: z.enum(MODES).optional(),
           target_temperature_c: z.number().int().optional(),
@@ -88,7 +88,7 @@ export const createSensibo: ConnectorFactory<SensiboConfig> = (config, ctx) => {
           }
           requireExplicitPower(a, ["mode", "target_temperature_c", "fan_level"]);
           const pods = await listPods();
-          if (a.id === undefined && pods.length !== 1) {
+          if (a.id === undefined) { // an action always names its device (EFFICIENCY.md R6)
             throw new UserError("error.device_required", { known: pods.map((p) => p.id).join(", ") });
           }
           const named = (config.devices ?? []).find(
