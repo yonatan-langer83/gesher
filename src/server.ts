@@ -6,6 +6,7 @@ import { CONNECTORS } from "./connectors/index.js";
 import { resolveLimits, type AppConfig } from "./core/config.js";
 import { createTranslator, SOURCE_LANG, type Translate } from "./core/i18n.js";
 import { decide } from "./core/policy.js";
+import { renameTools } from "./core/rename.js";
 import { createRunner, toReply } from "./core/runner.js";
 import { registerPanel } from "./panel.js";
 import { coveredTools, registerSharedTools } from "./shared-tools.js";
@@ -31,6 +32,8 @@ export interface ServerOptions {
   dataDir?: string;
   /** Background work (timers, startup cleanup). On in the real server, off in tests. */
   background?: boolean;
+  /** config.json to save renames to. Without it, renames last until restart. */
+  configPath?: string;
 }
 
 export function buildTools(cfg: AppConfig, opts: ServerOptions = {}, t: Translate = createTranslator()): ToolDef[] {
@@ -61,6 +64,7 @@ export function buildAll(
     directory.push(...(connector.devices?.() ?? []).map((d) => ({ vendor: connector.vendor, ...d })));
   }
   assertUniqueNames(directory);
+  tools.push(...renameTools(cfg, directory, assertUniqueNames, opts.configPath));
   const risks = new Map(tools.map((x) => [x.name, x.risk]));
   const allowed = (tool: string) => risks.has(tool) && decide(tool, risks.get(tool)!, cfg.policy) !== "deny";
   return { tools: [directoryTool(directory, allowed), ...tools], directory };

@@ -113,6 +113,7 @@ Shelly ו־Switcher נשלטים ברשת המקומית, ולכן השרת צר
 | `gesher_set_power` | write | הפעלה וכיבוי של כל מכשיר; `minutes` לכיבוי אוטומטי (לדוד תמיד יש) |
 | `gesher_set_climate` | write | כל מזגן: הפעלה וכיבוי, מצב עבודה, טמפרטורת יעד, מאוורר |
 | `gesher_list_schedules` / `gesher_create_schedule` / `gesher_delete_schedule` | read / write | תזמונים ששמורים במכשיר; פעם אחת כברירת מחדל, חוזרים רק כשמבקשים |
+| `gesher_rename_device` / `gesher_rename_place` | write | שינוי שם של מכשיר, העברה למקום או חדר אחר, שמות נוספים; שינוי שם של מקום. נשמר ב־`config.json` (עם גיבוי) |
 | `gesher_panel` | read | לוח המכשירים (בהמשך); סינון אופציונלי: מקום, חדר, ספק, סוג, מכשיר אחד, תזמונים |
 
 כלי הספקים מוסיפים מה שיש רק למותג אחד (תזמונים של Switcher, נתוני סולארי). **הרשימה המלאה והעדכנית, עם קלטים ורמת סיכון: [docs/API.md](docs/API.md)** (נוצרת מהקוד).

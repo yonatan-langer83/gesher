@@ -25,7 +25,7 @@ const LABELS = [
   "power", "current", "time_left", "room_temp", "target_temp", "mode", "error", "no_devices",
   "other_site", "other_room", "updated", "source.measured", "source.reported", "source.assumed",
   "source_hint.measured", "source_hint.reported", "source_hint.assumed",
-  "site_count", "float", "float_hint", "fullscreen", "back_inline", "count_on", "count_off", "count_problem",
+  "site_count", "rename", "rename_place", "save", "name", "place", "room", "aliases", "aliases_hint", "float", "float_hint", "fullscreen", "back_inline", "count_on", "count_off", "count_problem",
   "filter", "all", "no_match", "schedules", "hide_schedules", "no_schedules", "once", "every", "delete",
   "start", "repeat", "repeat_hint", "add_schedule",
   "day.mon", "day.tue", "day.wed", "day.thu", "day.fri", "day.sat", "day.sun",
@@ -47,6 +47,7 @@ export interface PanelDevice {
   /** Switching asks for confirmation first (policy "ask"). */
   needs_confirm: boolean;
   vendor?: string;
+  aliases?: string[];
   /** Adding or deleting a schedule asks for confirmation first. */
   schedule_needs_confirm?: boolean;
   /** Loaded when the panel is opened with `schedules: true`. */
@@ -134,6 +135,7 @@ export async function collectPanel(deps: PanelDeps, filter: PanelFilter = {}): P
       can,
       needs_confirm: power !== undefined && runner.decision(power.tool) === "ask",
       ...(d.vendor !== undefined && { vendor: d.vendor }),
+      ...(d.aliases?.length && { aliases: d.aliases }),
     };
     if (can.includes("schedules")) {
       card.schedule_needs_confirm = runner.decision(d.capabilities!.schedules!.create.tool) === "ask";
@@ -154,7 +156,8 @@ export async function collectPanel(deps: PanelDeps, filter: PanelFilter = {}): P
       const flat: Record<string, unknown> = { ...s, ...(ac && { mode: ac.mode, target_temperature_c: ac.targetTemperature }) };
       for (const [key] of DETAILS) {
         const v = flat[key];
-        if ((typeof v === "number" && v !== 0) || (typeof v === "string" && v !== "")) card.details[key] = v;
+        // Nothing to show: zero values and an empty countdown ("00:00:00" when the device is off).
+        if ((typeof v === "number" && v !== 0) || (typeof v === "string" && v !== "" && !/^0?0:00:00$/.test(v))) card.details[key] = v;
       }
     } else card.error = o.text;
     devices.push(card);

@@ -124,3 +124,16 @@ tool.gesher_delete_schedule.title	Delete a schedule (any brand)
 error.unreachable	No answer from {host}. Check that the device is on and on the same network.
 error.switcher_bridge_unreachable	No answer from the Switcher bridge at {host}. Is Docker Desktop running? Start it, wait a few seconds, then try again.
 panel.site_count	{on} of {total} on
+error.rename_conflict	That name is already taken in this place: {details}
+error.rename_not_in_config	"{device}" isn't in config.json, so it can't be renamed there.
+error.unknown_site	There is no place called "{site}". Places: {known}
+tool.gesher_rename_device.title	Rename or move a device
+tool.gesher_rename_place.title	Rename a place
+panel.rename	Rename
+panel.rename_place	Rename place
+panel.save	Save
+panel.name	Name
+panel.place	Place
+panel.room	Room
+panel.aliases	Other names
+panel.aliases_hint	comma-separated, e.g. boiler, dud

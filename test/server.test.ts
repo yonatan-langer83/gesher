@@ -126,7 +126,7 @@ test("all tools are listed", async () => {
   const { client } = await connect(config);
   const names = (await client.listTools()).tools.map((t) => t.name).sort();
   assert.deepEqual(names, [
-    "gesher_create_schedule", "gesher_delete_schedule", "gesher_get_status", "gesher_list_devices", "gesher_list_schedules", "gesher_panel", "gesher_set_climate", "gesher_set_power", "sensibo_list_acs", "sensibo_set_ac", "shelly_get_status", "shelly_list_devices",
+    "gesher_create_schedule", "gesher_delete_schedule", "gesher_get_status", "gesher_list_devices", "gesher_list_schedules", "gesher_panel", "gesher_rename_device", "gesher_rename_place", "gesher_set_climate", "gesher_set_power", "sensibo_list_acs", "sensibo_set_ac", "shelly_get_status", "shelly_list_devices",
     "shelly_set_switch", "solaredge_overview", "solaredge_power_now",
     "switcher_ac_get_status", "switcher_ac_set",
     "switcher_create_schedule", "switcher_delete_schedule", "switcher_get_status",

@@ -97,6 +97,13 @@
   .days input:checked + span { background: var(--ink); color: var(--paper); border-color: var(--ink); }
   .days input:focus-visible + span { outline: 2px solid var(--live); outline-offset: 1px; }
   .muted { color: var(--muted); font-size: 13px; }
+  button.edit { border: 0; background: none; padding: 0 4px; color: var(--muted); font-size: 13px; cursor: pointer; }
+  button.edit:hover { color: var(--ink); }
+  form.rename { grid-column: 2 / 4; display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-top: 6px; padding: 10px 12px;
+                border: 1px solid var(--line); border-radius: 10px; background: var(--well); font-size: 13px; }
+  form.rename label { display: flex; flex-direction: column; gap: 2px; color: var(--muted); }
+  form.rename input { font: inherit; font-size: 14px; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; min-width: 9em; }
+  h2 form.rename { margin: 0; padding: 0; border: 0; background: none; display: inline-flex; }
   @media (max-width: 460px) {
     .sched { grid-column: 1 / 3; }
     li.device { grid-template-columns: 20px 1fr; }
@@ -117,6 +124,7 @@ let host = null; // host context: theme, display modes
 const pending = new Map(); // device id -> wanted on/off awaiting confirmation
 const minutes = new Map();
 const openSched = new Set(); // device ids with schedules open
+let editing = null; // { type: "device", id } | { type: "site", name }
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 const L = (k) => (data && data.labels[k]) || k;
@@ -178,7 +186,19 @@ function render() {
     const all = [...rooms.values()].flat();
     const siteOn = all.filter((d) => d.on === true).length;
     root.append(el("section", { class: "site", "aria-label": site || L("other_site") },
-      el("h2", {}, site || L("other_site"), el("small", {}, L("site_count").replace("{on}", String(siteOn)).replace("{total}", String(all.length)))),
+      editing?.type === "site" && editing.name === site
+        ? el("h2", {}, el("form", { class: "rename", onsubmit: async (e) => {
+              e.preventDefault();
+              const err = await call("gesher_rename_place", { site, new_name: String(new FormData(e.target).get("name")), confirm: true });
+              if (err) { all[0].error = err; render(); return; }
+              editing = null; await refresh({ ...(data.filter ?? {}), site: undefined });
+            } },
+            el("input", { name: "name", required: true, value: site, "aria-label": L("rename_place") }),
+            el("button", { type: "submit", class: "go", disabled: busy }, L("save")),
+            el("button", { type: "button", onclick: () => { editing = null; render(); } }, L("cancel"))))
+        : el("h2", {}, site || L("other_site"),
+            site ? el("button", { class: "edit", title: L("rename_place"), "aria-label": `${L("rename_place")}: ${site}`, onclick: () => { editing = { type: "site", name: site }; render(); } }, "✎") : null,
+            el("small", {}, L("site_count").replace("{on}", String(siteOn)).replace("{total}", String(all.length)))),
       [...rooms].map(([room, list]) => el("div", { class: "room" },
         el("h3", {}, room || L("other_room")),
         el("ul", {}, list.map(deviceRow))))));
@@ -205,6 +225,7 @@ function deviceRow(d) {
     el("i", { class: `mark ${known ? (d.on ? "on" : "off") : "unknown"} ${src}`, title: L(`source_hint.${src}`) }),
     el("div", {},
       el("span", { class: "name" }, d.name),
+      el("button", { class: "edit", title: L("rename"), "aria-label": `${L("rename")}: ${d.name}`, onclick: () => { editing = { type: "device", id: d.id }; render(); } }, "✎"),
       kindLabel && kindLabel.toLowerCase() !== d.name.toLowerCase() ? el("span", { class: "kind" }, kindLabel) : null),
     actions(d),
     el("div", { class: "facts" },
@@ -217,7 +238,28 @@ function deviceRow(d) {
       ? el("div", { class: "facts" }, el("button", { class: "link", "aria-expanded": String(openSched.has(d.id)), onclick: () => toggleSched(d) },
           openSched.has(d.id) ? L("hide_schedules") : L("schedules")))
       : null,
-    openSched.has(d.id) ? schedules(d) : null);
+    openSched.has(d.id) ? schedules(d) : null,
+    editing?.type === "device" && editing.id === d.id ? renameForm(d) : null);
+}
+
+function renameForm(d) {
+  const sites = (data.options?.sites ?? []).map((x) => el("option", { value: x }));
+  return el("form", { class: "rename", onsubmit: async (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      const aliases = String(f.get("aliases")).split(",").map((x) => x.trim()).filter(Boolean);
+      const err = await call("gesher_rename_device", { device: d.id, name: String(f.get("name")), site: String(f.get("site")),
+        room: String(f.get("room")), aliases, confirm: true });
+      if (err) { d.error = err; render(); return; }
+      editing = null; await refresh();
+    } },
+    el("label", {}, L("name"), el("input", { name: "name", required: true, value: d.name })),
+    el("label", {}, L("place"), el("input", { name: "site", list: "gesher-sites", value: d.site ?? "" })),
+    el("datalist", { id: "gesher-sites" }, sites),
+    el("label", {}, L("room"), el("input", { name: "room", value: d.room ?? "" })),
+    el("label", { title: L("aliases_hint") }, L("aliases"), el("input", { name: "aliases", value: (d.aliases ?? []).join(", "), placeholder: L("aliases_hint") })),
+    el("button", { type: "submit", class: "go", disabled: busy }, L("save")),
+    el("button", { type: "button", disabled: busy, onclick: () => { editing = null; render(); } }, L("cancel")));
 }
 
 function filters() {

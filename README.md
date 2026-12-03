@@ -148,6 +148,7 @@ Switcher setup (bridge, finding device ids): [docs/connectors/switcher.md](docs/
 | `gesher_set_power` | write | On/off for any device; `minutes` for auto-off (water heaters always get one) |
 | `gesher_set_climate` | write | Any AC: on/off, mode, target °C, fan |
 | `gesher_list_schedules` / `gesher_create_schedule` / `gesher_delete_schedule` | read / write | Schedules stored on the device; once by default, repeating only when asked |
+| `gesher_rename_device` / `gesher_rename_place` | write | Rename a device, move it to another place or room, set other names; rename a place. Saved to `config.json` (backup kept) |
 | `gesher_panel` | read | The device panel (below); optional filters: place, room, provider, kind, one device, schedules |
 
 Provider tools add what only one brand has (Switcher schedules, solar data). **The full, always-current list with inputs and risk: [docs/API.md](docs/API.md)** (generated from the code).

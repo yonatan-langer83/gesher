@@ -125,3 +125,16 @@ tool.gesher_delete_schedule.title	מחיקת תזמון (כל מותג)
 error.unreachable	אין תשובה מ־{host}. כדאי לבדוק שהמכשיר דולק ומחובר לאותה רשת.
 error.switcher_bridge_unreachable	אין תשובה מהגשר של Switcher בכתובת {host}. האם Docker Desktop פועל? יש להפעיל אותו, לחכות כמה שניות ולנסות שוב.
 panel.site_count	{on} מתוך {total} פועלים
+error.rename_conflict	השם הזה כבר תפוס במקום הזה: {details}
+error.rename_not_in_config	"{device}" לא מופיע ב־config.json, ולכן אי אפשר לשנות שם בקובץ.
+error.unknown_site	אין מקום בשם "{site}". המקומות: {known}
+tool.gesher_rename_device.title	שינוי שם או מיקום של מכשיר
+tool.gesher_rename_place.title	שינוי שם של מקום
+panel.rename	שינוי שם
+panel.rename_place	שינוי שם המקום
+panel.save	שמירה
+panel.name	שם
+panel.place	מקום
+panel.room	חדר
+panel.aliases	שמות נוספים
+panel.aliases_hint	מופרדים בפסיקים, למשל דוד, בוילר

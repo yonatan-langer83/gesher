@@ -9,6 +9,8 @@ Every call goes through one pipeline: policy (allow / ask / deny) → loop guard
 | Tool | What it does | Inputs | Risk |
 |---|---|---|---|
 | `gesher_list_devices` | List ALL configured devices across all brands, grouped by site and room, with names and aliases. | `site`?: string, `room`?: string, `kind`?: string | read |
+| `gesher_rename_device` | Rename a device or move it to another place / room, or set its aliases (other names people use for it). | `device`: string, `name`?: string, `aliases`?: array, `site`?: string, `room`?: string | write, asks first |
+| `gesher_rename_place` | Rename a place (site) for every device in it, for example 'Office' to 'Haifa office'. | `site`: string, `new_name`: string | write, asks first |
 | `gesher_get_status` | Read the state of ANY device, whatever the brand: on/off, live values, and state_source (measured = seen on the device; reported = the vendor's service says so; assumed = last infrared command, unconfirmed). | `device`: string | read |
 | `gesher_set_power` | Turn ANY device on or off, whatever the brand. | `device`: string, `on`: boolean, `minutes`?: integer | write, asks first |
 | `gesher_set_climate` | Change an AC or heater, whatever the brand: mode, target temperature (°C), fan. | `device`: string, `on`: boolean, `mode`?: cool \| heat \| fan \| dry \| auto, `target_temperature_c`?: integer, `fan_level`?: low \| medium \| high \| auto | write, asks first |
