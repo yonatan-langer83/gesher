@@ -24,7 +24,8 @@
   .mark b { color: var(--ink); font-size: 18px; }
   .mark svg { flex: none; }
   /* The one bold element: a bridge whose sun is on. */
-  .bridge .line { stroke: var(--live); } .bridge .sun { fill: var(--sun); } .bridge .hill { fill: var(--live); opacity: .14; } .bridge .shade { fill: var(--live); opacity: .55; }
+  .bridge .stone { fill: var(--live); } .bridge .sun { fill: var(--sun); } .bridge .hills { fill: var(--live); opacity: .22; }
+  .bridge .mortar { stroke: var(--paper); opacity: .6; } .bridge .reflect { stroke: var(--live); opacity: .3; } .bridge .water { stroke: var(--live); opacity: .45; }
   h1 { font-size: clamp(28px, 4vw, 42px); line-height: 1.12; letter-spacing: -0.02em; margin: 0 0 14px; font-weight: 750; }
   .lede { font-size: 18px; color: var(--muted); margin: 0 0 22px; max-width: 34em; }
   .try { list-style: none; padding: 0; margin: 0 0 22px; display: grid; gap: 8px; }
@@ -61,16 +62,13 @@
 <header class="hero">
   <div>
     <p class="mark">
-      <svg class="bridge" width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
-        <defs><clipPath id="gesher-badge"><circle cx="20" cy="20" r="18"/></clipPath></defs>
-        <g clip-path="url(#gesher-badge)">
-          <path class="hill" d="M0 29 Q11 24 21 29 T42 28 V42 H0 Z"/>
-          <circle class="sun" cx="20" cy="8" r="3"/>
-          <path class="line" d="M10.5 29.5 Q20 19 29.5 29.5" fill="none" stroke-width="1.4" stroke-linecap="round"/>
-          <path class="line" d="M7 25 Q20 13 33 25 M7 21 Q20 9 33 21 M7 21 V27 M33 21 V27" fill="none" stroke-width="1.8" stroke-linecap="round"/>
-          <path class="line" d="M9.9 18.6 V22.6 M12.8 16.9 V20.9 M15.7 15.7 V19.7 M18.6 15.1 V19.1 M21.4 15.1 V19.1 M24.3 15.7 V19.7 M27.2 16.9 V20.9 M30.1 18.6 V22.6" fill="none" stroke-width="1" stroke-linecap="round"/>
-        </g>
-        <circle class="line" cx="20" cy="20" r="18.6" fill="none" stroke-width="1.8"/>
+      <svg class="bridge" width="72" height="36" viewBox="0 0 64 32" aria-hidden="true">
+        <path class="hills" d="M0 17 L9 10 L15 13 L25 5 L34 12 L42 8 L52 14 L64 10 V18 H0 Z"/>
+        <circle class="sun" cx="52" cy="4.5" r="2.6"/>
+        <path class="stone" d="M2 24 V13.5 H62 V24 H56 A6 6 0 0 0 44 24 H38 A6 6 0 0 0 26 24 H20 A6 6 0 0 0 8 24 Z"/>
+        <path class="mortar" d="M2 15.6 H62" fill="none" stroke-width="0.7"/>
+        <path class="reflect" d="M9 25.5 A5 2.6 0 0 0 19 25.5 M27 25.5 A5 2.6 0 0 0 37 25.5 M45 25.5 A5 2.6 0 0 0 55 25.5" fill="none" stroke-width="1"/>
+        <path class="water" d="M1 24 H63 M4 29.5 H24 M32 29.5 H58" fill="none" stroke-width="0.9" stroke-linecap="round"/>
       </svg>
       <b>Gesher</b> · גשר · open source
     </p>
