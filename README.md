@@ -73,7 +73,7 @@ Bilingual from day one: **English and Hebrew**. Tool titles, confirmations, safe
 
 ## Quick start
 
-Requires [Node.js](https://nodejs.org) 20 or newer. For Switcher devices, also [Docker Desktop](https://www.docker.com/products/docker-desktop/) (it runs the small community bridge Gesher talks to).
+Requires [Node.js](https://nodejs.org) 22 or newer. For Switcher devices, also [Docker Desktop](https://www.docker.com/products/docker-desktop/) (it runs the small community bridge Gesher talks to).
 
 **1. Set up (once):**
 

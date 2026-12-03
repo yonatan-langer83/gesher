@@ -62,7 +62,7 @@
 
 ## התחלה מהירה
 
-נדרש [Node.js](https://nodejs.org) גרסה 20 ומעלה. למכשירי Switcher צריך גם [Docker Desktop](https://www.docker.com/products/docker-desktop/) (הוא מריץ את הגשר הקהילתי הקטן ש־Gesher מדבר איתו).
+נדרש [Node.js](https://nodejs.org) גרסה 22 ומעלה. למכשירי Switcher צריך גם [Docker Desktop](https://www.docker.com/products/docker-desktop/) (הוא מריץ את הגשר הקהילתי הקטן ש־Gesher מדבר איתו).
 
 **1. הגדרה (פעם אחת):**
 

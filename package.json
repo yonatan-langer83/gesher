@@ -42,7 +42,7 @@
     "url": "https://github.com/yonatan-langer83/gesher/issues"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "files": [
     "dist/src",
