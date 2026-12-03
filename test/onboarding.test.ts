@@ -120,7 +120,8 @@ test("languages: every locale has a language passport with its text direction", 
 });
 
 test("docs/API.md is up to date (run: npm run docs:api)", async () => {
-  assert.equal(readFileSync(join(ROOT, "docs", "API.md"), "utf8"), await renderApiOverview(ROOT));
+  // Windows checkouts may turn line endings into CRLF; the content is what matters.
+  assert.equal(readFileSync(join(ROOT, "docs", "API.md"), "utf8").replace(/\r\n/g, "\n"), await renderApiOverview(ROOT));
 });
 
 test("one version everywhere: package.json, server.json (MCP Registry), the server, and the registry name", async () => {
