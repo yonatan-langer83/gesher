@@ -17,7 +17,7 @@ Thanks for helping connect devices to AI, safely.
 2. Fork, then create a branch `connector/<vendor>` or `fix/<topic>`.
 3. Keep pull requests small: one connector or one change.
 4. `npm test` must pass. New behavior needs a test that fails without it.
-5. Fill in the pull request template: goal, plan, bounded change, evidence, open questions.
+5. Fill in the pull request template: goal, plan, bounded change, evidence, what you did not check, open questions. Never weaken, skip or delete a test to get green.
 
 AI-assisted contributions are welcome under the same rules: see [AGENTS.md](AGENTS.md).
 

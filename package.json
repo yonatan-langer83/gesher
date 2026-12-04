@@ -11,7 +11,7 @@
   "scripts": {
     "build": "tsc && node scripts/build-host.mjs && node scripts/build-static-demo.mjs",
     "start": "node dist/src/index.js",
-    "test": "npm run build && npm run env:check && node --test dist/test/*.test.js",
+    "test": "npm run build && npm run env:check && node scripts/run-tests.mjs",
     "capture:switcher": "node scripts/capture-switcher.mjs",
     "docs:api": "npm run build && node scripts/gen-api.mjs",
     "providers": "npm run build && node scripts/providers-report.mjs",

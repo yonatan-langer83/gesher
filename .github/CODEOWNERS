@@ -1,0 +1,8 @@
+# The checks that decide whether a change is correct need the maintainer's review:
+# a change must not be able to weaken the tests, scripts or CI that judge it.
+/test/            @yonatan-langer83
+/scripts/         @yonatan-langer83
+/.github/         @yonatan-langer83
+/package.json     @yonatan-langer83
+/.env.schema      @yonatan-langer83
+/AGENTS.md        @yonatan-langer83

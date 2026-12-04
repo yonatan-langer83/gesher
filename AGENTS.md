@@ -24,6 +24,9 @@ AI-assisted contributions are welcome. AI changes who does the work, not who own
 12. **Shared words.** Use the shared tools, capability names, input names and device kinds before inventing new ones; check [docs/API.md](docs/API.md) for conflicts.
 13. **Cryptography.** No home-made cryptography; anything new works over TLS 1.3, and a cloud connector's passport says whether the vendor negotiates the post-quantum hybrid X25519MLKEM768. See [docs/design/CRYPTOGRAPHY.md](docs/design/CRYPTOGRAPHY.md).
 14. **Security review.** A change to safety rules, the runner, a connector, config loading, secrets, the panel or setup gets a security review with Cloudflare's security-audit skill (pinned version, guidance mode on the diff); minor releases get a full audit. Findings never go into public issues, pull requests or chats: confirmed ones become a private advisory ([SECURITY.md](SECURITY.md), [docs/design/SECURITY-AUDIT.md](docs/design/SECURITY-AUDIT.md)).
+15. **Don't move the goalposts.** A change may add tests and checks, never weaken, skip or delete one to get green; if a test is truly wrong, say why in its own pull request. Tests, scripts, CI and `package.json` need the maintainer's review (`.github/CODEOWNERS`). Skipped or todo tests fail `npm test`.
+16. **Every escape becomes a check.** A bug that reached `main` or a release gets a test that fails on the old code, in the fix's pull request.
+17. **New gates start in observe mode.** A new automated check first only reports what it would block (about two weeks), then blocks. A check that blocks good work on day one gets deleted, and then protects nothing.
 
 ## Checks before every push
 
@@ -37,7 +40,8 @@ npm test        # build + all tests, including the translation checks
 1. **Goal:** the issue or problem, in one or two sentences.
 2. **Plan:** what you changed and why this approach. If the plan changed while working, say how.
 3. **Bounded change:** files touched, and what you left out on purpose.
-4. **Evidence:** the exact commands and results, on the current head. Say what was not tested (for example: "no real device, tested against the fake API only").
-5. **Decision stays with people:** open questions for the maintainers go here, not hidden in code.
+4. **Evidence:** the exact commands and results, on the current head, and whether you ran the real thing (`npx gesher demo`, the panel, a real device), not only the tests.
+5. **Not checked:** what you did not or could not verify, named plainly (for example: "no real device, fake API only"; "Windows not run"). An empty list is a claim too.
+6. **Decision stays with people:** open questions for the maintainers go here, not hidden in code.
 
-The template in `.github/pull_request_template.md` has these sections.
+The template in `.github/pull_request_template.md` has these sections. Commits end with a `Verified-by:` line naming the check that ran (`Verified-by: npm test 104/104`), or `Verified-by: none` for changes no check covers.
