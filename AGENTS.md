@@ -40,3 +40,5 @@ npm test        # build + all tests, including the translation checks
 5. **Decision stays with people:** open questions for the maintainers go here, not hidden in code.
 
 The template in `.github/pull_request_template.md` has these sections.
+
+Security review of this repository follows [.cursor/skills/security-audit/SKILL.md](.cursor/skills/security-audit/SKILL.md).

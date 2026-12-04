@@ -12,3 +12,4 @@ When you add or change translated text, add or update a row here and say whether
 
 - Switcher support talks to [switcher_webapi](https://github.com/TomerFi/switcher_webapi) by Tomer Figenblat (MIT), which builds on [aioswitcher](https://github.com/TomerFi/aioswitcher). No code is copied; it runs as a separate service.
 - Vendor names are used only to say which devices are supported. This project is not affiliated with any vendor.
+- The security-audit skill in `.cursor/skills/security-audit/` is copied unchanged from [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) `skills/security-audit/` at commit `c1c8a8c1471069fb0e188eeaff69b8e8db6564a8` (MIT). The upstream copyright and permission notice is `.cursor/skills/security-audit/LICENSE`.
