@@ -38,6 +38,16 @@ Gesher implements no cryptography of its own. It uses the platform's TLS and the
 4. **Secrets travel only over TLS,** and are rotated after a vendor moves to post-quantum TLS.
 5. **Agility:** algorithms and TLS settings come from the platform, never pinned in code.
 
+## Contingency: if attacks on elliptic curves or RSA get practical
+
+Filippo Valsorda's advice after the advisory includes planning for attacks that improve over weeks or months. Gesher's plan, prepared now so nobody has to improvise:
+
+1. **Know what is exposed.** Only the cloud links carry secrets (Sensibo and SolarEdge API keys). Local links carry no long-lived secret beyond the Shelly device password. Gesher signs nothing and runs no PKI of its own.
+2. **Rotate.** Revoke and reissue the cloud API keys, the Shelly device passwords, and the maintainer's npm, GitHub and Hugging Face credentials (passkeys, SSH keys, tokens).
+3. **Refuse classical-only key exchange.** Ship a release with a setting that makes the cloud connectors connect only with X25519MLKEM768 (Node's `ecdhCurve`) and refuse the vendor otherwise, with a clear message. Prepared as a plan, not built yet: today most vendors don't offer post-quantum TLS, so turning it on would cut them off.
+4. **Watch the anchors we don't control:** WebPKI certificates of the vendors, Hugging Face and npm; Sigstore signatures behind npm provenance; GitHub's SSH host keys. Follow each platform's migration and rotate on their schedule.
+5. **Tell users** in the release notes and both READMEs what changed and what they should rotate.
+
 ## For your own accounts
 
 - Keep Node.js, your browser and your operating system updated: that is what turns on post-quantum TLS.
