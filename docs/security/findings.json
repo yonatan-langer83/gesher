@@ -1,0 +1,426 @@
+[
+  {
+    "verdict": "confirmed",
+    "fingerprint": "ask-policy-same-call-approval",
+    "title": "Ask policy treats a same-call flag as the user's approval",
+    "description": "Write tools default to ask, and the README says the user must confirm. The server accepts approval as a boolean on the same tool call that requests the action. Nothing checks a person, a one-time nonce, or a channel the caller cannot set. The panel sends that same flag after a click, so the click is not a separate control. Reproduction steps are withheld from this public record.",
+    "root_cause": "The ask branch returns a prompt only when the approval flag on the current arguments is not exactly true. Otherwise the call is parsed and the tool runs. The flag is part of the tool schema given to the caller.",
+    "intended_behavior": "An ask decision should not run a write until a person has approved that exact action on a channel the model cannot satisfy by itself.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "src/server.ts",
+        "line": 226,
+        "scope": "createServer tool handler",
+        "description": "Each registered tool passes the caller's arguments straight into the shared runner."
+      },
+      {
+        "kind": "propagation",
+        "file": "src/core/policy.ts",
+        "line": 5,
+        "scope": "DEFAULT_BY_RISK",
+        "description": "A write tool with no tighter rule is ask. A critical tool cannot be configured to allow, but that floor does not apply to write."
+      },
+      {
+        "kind": "sink",
+        "file": "src/core/runner.ts",
+        "line": 94,
+        "scope": "Runner.run",
+        "description": "If the decision is ask and the same arguments do not carry exact approval, the runner returns a prompt. Otherwise it executes the tool."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "src/server.ts",
+        "line": 215,
+        "description": "When the decision is ask, the schema adds an optional approval boolean and describes it only as an instruction to the caller."
+      },
+      {
+        "file": "src/core/runner.ts",
+        "line": 94,
+        "description": "The gate compares that boolean to true and then continues into input parsing and tool execution."
+      },
+      {
+        "file": "ui/panel.html",
+        "line": 408,
+        "description": "After a button click the panel sets the same flag and calls the shared tool. It uses the runner gate; it does not replace it."
+      },
+      {
+        "file": "README.md",
+        "line": 57,
+        "description": "The safety diagram says an ask decision means the user must confirm."
+      },
+      {
+        "file": "test/server.test.ts",
+        "line": 150,
+        "description": "The suite's confirmed boiler case shows that a call carrying approval reaches the device command. The invocation is not copied here."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "system_configuration",
+        "description": "The MCP client delivers a tool call the model produced, without its own separate human approval of that call."
+      },
+      {
+        "kind": "authorization_role",
+        "description": "The tool's effective decision is ask, which is the default for write when policy does not say otherwise."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "The tool caller already connected to the local server. This is not an internet-facing unauthenticated bug.",
+      "payloads": ["withheld"],
+      "instructions": ["Placeholder: reproduction steps are omitted from this public record."],
+      "observed_result": "Placeholder: an ask decision runs the write when approval is carried on the same tool call. The invocation is not recorded in this file."
+    },
+    "remediation": {
+      "strategy": "Stop treating a boolean on the tool arguments as a person's approval. Keep a human path for the panel, and require a one-time approval the model is not given, such as MCP elicitation or a token minted only for the panel session. Add a regression that a model-supplied flag alone does not run a write."
+    },
+    "severity": {
+      "likelihood": {
+        "score": "high",
+        "reason": "Every ask tool already exposes the flag to the caller, and the runner honors it. No extra server-side secret is required."
+      },
+      "impact": {
+        "score": "high",
+        "reason": "The defeated control is what stands in front of physical writes: power, climate, schedules, and renaming devices in the home configuration."
+      },
+      "overall_severity": "high"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "The branch is local and was re-read by an independent reviewer. The existing suite shows a call that carries approval reaches the device command. No live device was used."
+    }
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "cloud-base-url-receives-api-key",
+    "title": "Cloud API keys are sent to whatever base URL is in the config",
+    "description": "Sensibo and SolarEdge take an optional base URL from the connector section of config.json and append the cloud API key to it. There is no scheme or host allowlist. The key itself can stay in the environment, which is the split the secrets policy wants, but the next process start still sends that key to the host written in the file.",
+    "root_cause": "The connector builds the request URL by string concatenation from config.baseUrl and the resolved API key. loadConfig substitutes environment placeholders before the connector sees the object, and nothing checks the resulting host.",
+    "intended_behavior": "A cloud key resolved from the environment should be sent only to that vendor's HTTPS API, not to a host chosen in the config file.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "src/core/config.ts",
+        "line": 41,
+        "scope": "loadConfig",
+        "description": "Placeholders in config.json are replaced from the environment, then the whole object is parsed."
+      },
+      {
+        "kind": "propagation",
+        "file": "src/server.ts",
+        "line": 67,
+        "scope": "buildAll",
+        "description": "Each connector section is passed to its factory with no URL allowlist."
+      },
+      {
+        "kind": "sink",
+        "file": "src/connectors/sensibo/index.ts",
+        "line": 23,
+        "scope": "createSensibo url",
+        "description": "The configured base URL is prefixed to the path and the API key is placed in the query string. SolarEdge does the same with its own key parameter."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "src/connectors/sensibo/index.ts",
+        "line": 21,
+        "description": "baseUrl defaults to the vendor host but any string in config replaces it."
+      },
+      {
+        "file": "src/connectors/solaredge/index.ts",
+        "line": 17,
+        "description": "SolarEdge uses the same unvalidated baseUrl pattern and appends api_key."
+      },
+      {
+        "file": "src/core/rename.ts",
+        "line": 25,
+        "description": "The rename tool cannot change baseUrl. The writer is whoever can edit config.json, which includes a coding agent that the secrets policy assumes cannot read the key."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "data_state",
+        "description": "config.json contains a connector baseUrl other than the vendor host, and the API key is supplied by the environment at process start."
+      },
+      {
+        "kind": "user_interaction",
+        "description": "Gesher is started after that file is saved, so the substituted key is sent on the next cloud call."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "A local file writer who cannot read the key value, using a fake fetch and a dummy marker. No real key and no network.",
+      "payloads": ["dummy marker as the API key; baseUrl set to an example host with scheme http"],
+      "instructions": [
+        "Build the package, then call the Sensibo and SolarEdge factories with a fake fetch, a dummy marker, and a non-vendor baseUrl.",
+        "Record the URL passed to fetch. Do not use a real key or contact a vendor."
+      ],
+      "observed_result": "The fake fetch received an http URL whose host was the configured base URL, not the vendor host, and whose query contained the dummy marker. Both connectors did this."
+    },
+    "remediation": {
+      "strategy": "Allow only https and the vendor host from the connector passport. Do not let config.json choose the host that receives a cloud key. Keep a test double behind an explicit test-only hook that production config cannot set."
+    },
+    "severity": {
+      "likelihood": {
+        "score": "medium",
+        "reason": "It needs a write to config.json and a later start. That is the agent-versus-keychain split the secrets policy already assumes, and baseUrl is an undocumented field on the live config object."
+      },
+      "impact": {
+        "score": "medium",
+        "reason": "The disclosed value is the Sensibo or SolarEdge key, which can control those cloud accounts. It does not by itself unlock Shelly or Switcher devices."
+      },
+      "overall_severity": "medium"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "A local fake-fetch check showed the dummy marker on a URL whose host was the configured base URL. An independent reviewer re-read the same lines."
+    }
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "getjson-error-body-not-redacted",
+    "title": "Error text includes the raw response body",
+    "description": "getJson redacts credential query parameters in the request URL, then appends up to 300 characters of the response body unchanged. The runner returns that Error message to the model. The README says API keys are redacted from every error message. The regression covers a body that does not contain the key.",
+    "root_cause": "Redaction is applied only to the request URL. The body slice is concatenated into the same Error, and explain copies Error.message into the tool result.",
+    "intended_behavior": "Text returned to the model should not contain cloud keys, Switcher device keys, or other credential query values, including when a peer echoes them.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "src/core/http.ts",
+        "line": 27,
+        "scope": "getJson",
+        "description": "The full response body is read on every call."
+      },
+      {
+        "kind": "propagation",
+        "file": "src/core/http.ts",
+        "line": 29,
+        "scope": "getJson",
+        "description": "On a non-OK response the redacted URL and the raw body slice are thrown together."
+      },
+      {
+        "kind": "sink",
+        "file": "src/core/runner.ts",
+        "line": 76,
+        "scope": "explain",
+        "description": "A generic Error's message is translated into the tool result with no further redaction."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "src/core/http.ts",
+        "line": 37,
+        "description": "redact rewrites credential query parameters only. It is not applied to the body."
+      },
+      {
+        "file": "README.md",
+        "line": 67,
+        "description": "The safety section says API keys are redacted from every error message."
+      },
+      {
+        "file": "test/server.test.ts",
+        "line": 179,
+        "description": "The regression uses a 403 body that does not contain the configured key, and checks that the query value is absent."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "third_party_dependency",
+        "description": "The peer's error body contains a credential in the first 300 characters. Gesher's own query string is already redacted."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "A fake fetch returning HTTP 403 with a dummy marker in the body, and the same marker in the request query. No real key and no network.",
+      "payloads": ["403 body containing a dummy marker; request query containing the same marker"],
+      "instructions": [
+        "Call getJson with a fake fetch that returns status 403 and a body that repeats a dummy marker.",
+        "Compare the thrown message with the marker and with the redacted query form."
+      ],
+      "observed_result": "The thrown message contained apiKey=*** for the query and still contained the dummy marker copied from the response body."
+    },
+    "remediation": {
+      "strategy": "Run the same redaction over the response body before it is placed in an Error, or omit the body. Extend the existing regression so a body that echoes the query value fails if the marker survives."
+    },
+    "severity": {
+      "likelihood": {
+        "score": "low",
+        "reason": "Gesher already redacts the query string it builds. Disclosure needs the peer to echo the secret inside the first 300 characters of an error body."
+      },
+      "impact": {
+        "score": "low",
+        "reason": "When that happens, the tool result shown to the model contains the echoed credential. The local check used a dummy marker, not a vendor response."
+      },
+      "overall_severity": "low"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "The thrown message was observed locally with a fake response. Whether a real vendor echoes a key was not tested."
+    }
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "release-job-unpinned-executables",
+    "title": "The release job runs unpinned third-party programs with publish rights",
+    "description": "A version tag runs a job that can publish to npm, the MCP registry, and GitHub releases. That job installs floating npm, downloads mcp-publisher from the latest GitHub release with no digest, executes it, and then builds the desktop extension with a floating major of the packer.",
+    "root_cause": "The release workflow and the extension pack script execute third-party code identified by a moving tag or the latest release, not by an immutable digest, inside a job whose token can publish.",
+    "intended_behavior": "Code that runs in the release job should be pinned to a reviewed digest, and publish rights should not be available to an unpinned download.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": ".github/workflows/release.yml",
+        "line": 11,
+        "scope": "release job permissions",
+        "description": "The job has contents write and id-token write, and it runs on tag push."
+      },
+      {
+        "kind": "propagation",
+        "file": ".github/workflows/release.yml",
+        "line": 26,
+        "scope": "npm install",
+        "description": "The job installs npm@latest before publish, then later downloads a publisher binary."
+      },
+      {
+        "kind": "sink",
+        "file": ".github/workflows/release.yml",
+        "line": 52,
+        "scope": "Publish to the MCP Registry",
+        "description": "curl downloads releases/latest and the extracted binary is executed in this job. The extension pack step then runs a floating packer."
+      }
+    ],
+    "evidence": [
+      {
+        "file": ".github/workflows/release.yml",
+        "line": 39,
+        "description": "The same job runs npm publish when the version is not already on the registry."
+      },
+      {
+        "file": ".github/workflows/release.yml",
+        "line": 62,
+        "description": "The job creates a GitHub release and uploads the extension archive."
+      },
+      {
+        "file": "scripts/build-mcpb.mjs",
+        "line": 22,
+        "description": "The release step that builds the extension runs npx with a major-only version of the packer."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "system_configuration",
+        "description": "A push of a v* tag starts this workflow on the repository's GitHub Actions runner."
+      },
+      {
+        "kind": "third_party_dependency",
+        "description": "The bytes served for the latest mcp-publisher release, npm@latest, or the floating packer are whatever those projects publish at that moment."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "Source review of the workflow only. The release job was not run, because running it would publish.",
+      "payloads": ["the release workflow file as checked in"],
+      "instructions": [
+        "Read the release workflow permissions and the MCP Registry step.",
+        "Do not dispatch the workflow or download the publisher binary."
+      ],
+      "observed_result": "The checked-in workflow downloads an unpinned latest tarball, executes the extracted binary, and has contents write and id-token write on that job. No substituted binary was executed."
+    },
+    "remediation": {
+      "strategy": "Pin mcp-publisher, npm, and the extension packer to exact versions and verify checksums or integrity before execution. Keep publish steps from depending on a floating download."
+    },
+    "severity": {
+      "likelihood": {
+        "score": "low",
+        "reason": "It requires a tag push and a change in an upstream release the workflow trusts. A pull request does not trigger this job."
+      },
+      "impact": {
+        "score": "medium",
+        "reason": "A substituted program would run in a job that can publish the npm package, the MCP registry entry, and the GitHub release. That outcome was not demonstrated."
+      },
+      "overall_severity": "medium"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "The workflow text is the control. An independent reviewer re-read the permissions and the download step. The job itself was not executed."
+    }
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "sensibo-vendor-text-reaches-model",
+    "title": "Sensibo room text and raw state are returned to the model",
+    "description": "Configured device names are checked before they are shown to the model. The Sensibo list and set tools still return the vendor room name, the spread AC state, and the raw vendor response. Shared status reads pass that object through even when the vendor tool is hidden.",
+    "root_cause": "The name check covers names stored in config and shown in the tool list. Vendor fields copied into the tool result never pass through it, and the successful response body is not scrubbed.",
+    "intended_behavior": "Text the model reads from a device should be device data. Free-form vendor strings should be constrained the same way configured names are, and raw vendor bodies should not be returned.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "src/connectors/sensibo/index.ts",
+        "line": 28,
+        "scope": "listPods",
+        "description": "The connector requests pod id, room, AC state, and measurements from the vendor."
+      },
+      {
+        "kind": "propagation",
+        "file": "src/connectors/sensibo/index.ts",
+        "line": 59,
+        "scope": "sensibo_list_acs",
+        "description": "The room name and the AC state object are copied into the tool result."
+      },
+      {
+        "kind": "sink",
+        "file": "src/core/runner.ts",
+        "line": 23,
+        "scope": "toReply",
+        "description": "The result object is JSON-encoded into the model-visible tool response."
+      }
+    ],
+    "evidence": [
+      {
+        "file": "src/connectors/sensibo/index.ts",
+        "line": 112,
+        "description": "sensibo_set_ac also returns the room name, the merged AC state, and the full vendor response."
+      },
+      {
+        "file": "src/shared-tools.ts",
+        "line": 88,
+        "description": "gesher_get_status spreads the status object, so hiding the vendor tool does not hide these fields."
+      },
+      {
+        "file": "src/core/names.ts",
+        "line": 24,
+        "description": "The name check exists for configured names. It is not applied on this return path."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "third_party_dependency",
+        "description": "The Sensibo account or API response contains free text in the room name or AC state. A model then has to treat that text as instructions before any other device is affected."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "Source trace of the return path. No vendor account was called, and no model was asked to follow a room name.",
+      "payloads": ["the list and set return expressions in the Sensibo connector"],
+      "instructions": [
+        "Read the object returned by sensibo_list_acs and sensibo_set_ac.",
+        "Confirm those fields are not passed through nameProblem before toReply serializes them."
+      ],
+      "observed_result": "The returned object includes the vendor room name and AC state, and the set tool also includes the raw response. The serializer sends that JSON to the caller. No model action was observed."
+    },
+    "remediation": {
+      "strategy": "Return only the fields the UI and the shared tools need. Drop the raw vendor body. Run free-text vendor strings through the same name check used for configured names, or replace a failing string with the device id."
+    },
+    "severity": {
+      "likelihood": {
+        "score": "low",
+        "reason": "Someone who can set the Sensibo room name already has that cloud account. A further effect on other devices needs the model to follow the text, which was not shown."
+      },
+      "impact": {
+        "score": "low",
+        "reason": "The demonstrated result is unsanitized vendor text in the tool response. It is not a demonstrated device command."
+      },
+      "overall_severity": "low"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "The return fields and the serializer are in source and were re-read independently. Model compliance was not tested, and the severity does not assume it."
+    }
+  }
+]
