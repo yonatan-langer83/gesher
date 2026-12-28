@@ -1,0 +1,10 @@
+{
+  "code": "ar",
+  "name": "Arabic",
+  "native_name": "العربية",
+  "dir": "rtl",
+  "status": "draft",
+  "reviewed_by": [],
+  "style_guide": "docs/STYLE-ar.md",
+  "week_starts": "saturday"
+}

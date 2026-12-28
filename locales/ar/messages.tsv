@@ -1,0 +1,180 @@
+# gesher messages: Arabic (العربية), draft — native-speaker review pending.
+# Format: key<TAB>text. {name} = placeholder, keep it unchanged. See docs/I18N.md.
+
+confirm.needed	يلزم التأكيد قبل: {action} ({args}). اطلب موافقة صريحة، ثم استدعِ هذه الأداة مرة أخرى مع confirm: true.
+loop.blocked	محظور: استُدعيت {tool} بالقيم نفسها 3 مرات خلال دقيقة. توقف وتحقق قبل المتابعة.
+safety.refused	حد الأمان: {message}
+safety.boiler_max	تشغيل السخان لمدة {minutes} دقيقة يتجاوز الحد البالغ {max} دقيقة.
+safety.ac_range	درجة الحرارة المستهدفة {temp}°C خارج النطاق المسموح ({min}–{max}°C).
+error.unknown_device	جهاز غير معروف "{device}". أقرب الأسماء: {known}.
+error.device_required	وصل الاستدعاء دون اسم جهاز، فلم يُنفَّذ شيء. إعادة الإرسال بالطريقة نفسها لن تفيد: أخبر المستخدم. الأجهزة: {known}.
+error.unknown_device_lookup	جهاز غير معروف "{device}". استخدم {tool} لعرض الأجهزة المتاحة.
+error.duration_too_long	لا يمكن أن تتجاوز الجدولة {max} دقيقة.
+error.schedule_not_confirmed	لم يؤكد Switcher الجدولة {start}–{stop}: ليست في قائمة جداول الجهاز. تحقق من تطبيق Switcher قبل المحاولة مرة أخرى، لتجنب التكرار.
+error.schedule_not_deleted	لم يؤكد Switcher حذف الجدولة {id}: ما زالت في قائمة الجهاز.
+error.ac_no_remote	لا يوجد ملف تحكم عن بُعد لـ"{device}". أضف "remoteId" (مثل ELEC7014) إلى إعداداته.
+error.ac_power_required	اذكر ما إذا كان المكيف سيعمل أو يتوقف مع هذا التغيير: ترسل وحدة التحكم الحالة كاملة بالأشعة تحت الحمراء ولا تستطيع رؤية حالة المكيف الفعلية، لذا قد يؤدي تغيير دون تشغيل/إيقاف إلى تبديله.
+error.nothing_to_change	لا شيء لتغييره: اذكر التشغيل/الإيقاف والإعدادات المطلوب ضبطها.
+error.device_ambiguous	"{device}" يطابق عدة أجهزة: {matches}. اذكر المكان، مثل "{example}".
+error.generic	خطأ: {message}
+tool.shelly_list_devices.title	عرض مرحلات Shelly
+tool.shelly_get_status.title	حالة مرحل Shelly
+tool.shelly_set_switch.title	تشغيل مرحل Shelly أو إيقافه
+tool.sensibo_list_acs.title	عرض المكيفات
+tool.sensibo_set_ac.title	تغيير إعدادات المكيف
+tool.solaredge_power_now.title	تدفق الطاقة الشمسية الحالي
+tool.solaredge_overview.title	ملخص الإنتاج الشمسي
+tool.switcher_list_devices.title	عرض أجهزة Switcher
+tool.switcher_get_status.title	حالة جهاز Switcher
+tool.switcher_set_power.title	تشغيل جهاز Switcher أو إيقافه
+tool.switcher_list_schedules.title	عرض جداول Switcher
+tool.switcher_create_schedule.title	إنشاء جدول Switcher
+tool.switcher_delete_schedule.title	حذف جدول Switcher
+tool.switcher_ac_get_status.title	حالة المكيف (Switcher Breeze)
+tool.switcher_ac_set.title	تغيير المكيف (Switcher Breeze)
+tool.gesher_list_devices.title	كل الأجهزة حسب المكان
+tool.gesher_panel.title	لوحة الأجهزة
+panel.title	الأجهزة
+panel.refresh	تحديث
+panel.on	يعمل
+panel.off	متوقف
+panel.unknown	الحالة غير معروفة
+panel.turn_on	تشغيل
+panel.turn_off	إيقاف
+panel.confirm	تأكيد
+panel.cancel	إلغاء
+panel.minutes	الدقائق حتى الإيقاف التلقائي
+panel.power	القدرة
+panel.current	التيار
+panel.time_left	الوقت المتبقي
+panel.room_temp	الغرفة
+panel.target_temp	المضبوطة على
+panel.mode	الوضع
+panel.error	مشكلة
+panel.no_devices	لا توجد أجهزة بعد. أضفها إلى config.json ثم حدّث.
+panel.other_site	أماكن أخرى
+panel.other_room	لم تُحدَّد غرفة
+panel.updated	حُدِّث
+panel.source.measured	مقاسة
+panel.source.reported	مُبلَّغة
+panel.source.assumed	مفترضة
+panel.source_hint.measured	قُرئت من الجهاز نفسه.
+panel.source_hint.reported	أبلغتها خدمة الشركة المصنعة.
+panel.source_hint.assumed	آخر أمر أُرسل بالأشعة تحت الحمراء. لا يستطيع الجهاز تأكيده.
+panel.kind.water_heater	سخان ماء
+panel.kind.ac	مكيف
+panel.kind.switch	مفتاح
+panel.kind.plug	قابس
+panel.kind.light	إضاءة
+panel.summary	يُعرض {count} من الأجهزة في لوحة Gesher.
+tool.gesher_get_status.title	حالة الجهاز (أي علامة)
+tool.gesher_set_power.title	تشغيل جهاز أو إيقافه (أي علامة)
+tool.gesher_set_climate.title	تغيير إعدادات المكيف (أي علامة)
+error.not_allowed	"{action}" غير مسموح به وفق سياسة Gesher هذه.
+error.capability_missing	"{device}" لا يستطيع تنفيذ هذا ({capability})، أو غير مسموح به.
+error.invalid_input	إدخال غير صالح لـ{tool}: {details}
+panel.kind.heater	مدفأة
+panel.kind.shutter	ستارة
+panel.kind.solar	شمسي
+panel.kind.pump	مضخة
+panel.kind.other	جهاز
+panel.float	نافذة عائمة
+panel.float_hint	إبقاء اللوحة في نافذة صغيرة أثناء المحادثة
+panel.fullscreen	ملء الشاشة
+panel.back_inline	العودة إلى المحادثة
+panel.count_on	يعمل
+panel.count_off	متوقف
+panel.count_problem	به مشكلة
+prompt.panel.description	فتح لوحة الأجهزة
+prompt.panel.text	افتح لوحة Gesher (gesher_panel).
+panel.mode.cool	تبريد
+panel.mode.heat	تدفئة
+panel.mode.fan	مروحة
+panel.mode.dry	تجفيف
+panel.mode.auto	تلقائي
+panel.filter	تصفية
+panel.all	الكل
+panel.no_match	لا توجد أجهزة تطابق هذه التصفية.
+panel.schedules	الجداول
+panel.hide_schedules	إخفاء الجداول
+panel.no_schedules	لا توجد جداول محفوظة على هذا الجهاز.
+panel.once	مرة واحدة
+panel.every	كل
+panel.delete	حذف
+panel.start	البدء
+panel.repeat	التكرار في
+panel.repeat_hint	لم تُختر أيام: يعمل مرة واحدة (لاحقًا اليوم، أو غدًا إذا مرّ الوقت).
+panel.add_schedule	إضافة جدول
+panel.day.mon	الاثنين
+panel.day.tue	الثلاثاء
+panel.day.wed	الأربعاء
+panel.day.thu	الخميس
+panel.day.fri	الجمعة
+panel.day.sat	السبت
+panel.day.sun	الأحد
+tool.gesher_list_schedules.title	جداول جهاز (أي علامة)
+tool.gesher_create_schedule.title	إضافة جدول (أي علامة)
+tool.gesher_delete_schedule.title	حذف جدول (أي علامة)
+error.unreachable	لا رد من {host}. تحقق أن الجهاز يعمل وعلى الشبكة نفسها.
+error.switcher_bridge_unreachable	لا رد من جسر Switcher على {host}. هل Docker Desktop يعمل؟ شغّله وانتظر بضع ثوانٍ ثم حاول مرة أخرى.
+panel.site_count	{on} من {total} يعمل
+error.rename_conflict	هذا الاسم مستخدم بالفعل في هذا المكان: {details}
+error.rename_not_in_config	"{device}" ليس في config.json، لذا لا يمكن إعادة تسميته هناك.
+error.unknown_site	لا يوجد مكان باسم "{site}". الأماكن: {known}
+panel.rename	إعادة تسمية
+panel.rename_place	إعادة تسمية المكان
+panel.save	حفظ
+panel.name	الاسم
+panel.place	المكان
+panel.room	الغرفة
+panel.aliases	أسماء أخرى
+panel.aliases_hint	مفصولة بفواصل، مثل: سخان، دود
+setup.language	اللغة
+setup.yes_default	Y/n
+setup.no_default	y/N
+setup.welcome	إعداد Gesher: يجد أجهزتك ويسميها ويصل Gesher بـClaude Desktop. اضغط Enter لقبول القيمة بين [القوسين].
+setup.config_existing	وُجد {path} وفيه {count} من الأجهزة. تُضاف الأجهزة الجديدة وتبقى الموجودة.
+setup.default_site	المنزل
+setup.ask_name	الاسم
+setup.ask_site	المكان
+setup.ask_room	الغرفة (اختياري)
+setup.ask_aliases	أسماء أخرى، مفصولة بفواصل (اختياري)
+setup.name_taken	"{name}" مستخدم بالفعل في "{site}". اختر اسمًا أو مكانًا آخر.
+setup.searching_switcher	جارٍ البحث عن أجهزة Switcher على هذه الشبكة ({seconds} ثانية)…
+setup.ports_busy	تعذر الاستماع على المنافذ {ports} (يستخدمها برنامج آخر، مثل Home Assistant). قد تُفوَّت بعض الأجهزة.
+setup.found_none	لم تُوجد أجهزة Switcher. يجب أن يكون هذا الحاسوب على شبكة Wi-Fi نفسها التي عليها Switcher (لا شبكة ضيوف)، وأن يسمح جدار الحماية بذلك: انظر docs/RUN-WINDOWS.md.
+setup.found	وُجد {model} "{name}" على {ip}.
+setup.unsupported	لا يستطيع Gesher التحكم في {model} بعد، لذا سيُتخطى.
+setup.already	"{name}" مُعدّ بالفعل.
+setup.ip_updated	لـ"{name}" عنوان جديد ({ip})؛ حُدِّث.
+setup.add_device	إضافته؟
+setup.bridge_check	جارٍ التحقق من جسر Switcher على {url}…
+setup.bridge_ok	الجسر يرد.
+setup.bridge_missing	الجسر لا يرد. شغّل Docker Desktop ثم نفّذ مرة واحدة:\n  {command}
+setup.shelly_ip	عنوان IP لجهاز Shelly لإضافته (Enter للتخطي)
+setup.shelly_ok	وُجد {model}.
+setup.shelly_fail	لم يرد أي Shelly (الجيل الثاني أو أحدث) على {ip}.
+setup.shelly_water	هل يتحكم في سخان ماء؟
+setup.saved	حُفظ {count} من الأجهزة في {path}.
+setup.claude_ask	وصل Gesher بـClaude Desktop ({path})؟
+setup.claude_replace	لدى Claude Desktop بالفعل إدخال "gesher". استبداله؟
+setup.claude_done	تم. أغلق Claude Desktop تمامًا (أيقونة الدرج، Quit) ثم شغّله مرة أخرى.
+setup.claude_manual	لوصل Claude Desktop، أضف هذا إلى ملف إعداداته:\n{json}
+setup.done	كل شيء جاهز. جرّب في Claude: "ما حالة {name}؟" أو "افتح لوحة Gesher".
+setup.tip_switcher	نصيحة: نفّذ "npx gesher setup" مرة أخرى في أي وقت لإضافة أجهزة.
+setup.looks_like_command	"{text}" يبدو أمر طرفية لا اسمًا. اكتب الاسم، أو اضغط Enter للاقتراح.
+setup.confirm_device	إضافة "{name}" في {where} (أسماء أخرى: {aliases})؟
+setup.update_npx	يتوفر Gesher أحدث ({current} ← {latest}). نفّذ "npx gesher@latest setup" لاستخدامه.
+setup.update_source	يتوفر Gesher أحدث ({current} ← {latest}). في مجلد gesher: git pull, npm ci, npm run build.
+tool.gesher_rename.title	إعادة تسمية جهاز أو مكان
+error.rename_target	اذكر إما جهازًا (لإعادة تسميته أو نقله) أو مكانًا (لإعادة تسميته)، لا كليهما.
+error.too_many_devices	بحد أقصى {max} من الأجهزة في الاستدعاء الواحد.
+loop.failed_stop	فشل هذا الاستدعاء بعينه مرتين بالفعل. توقف عن إعادة المحاولة وأخبر المستخدم بما حدث.
+name.problem.too_long	"{name}" طويل جدًا ليكون اسمًا (بحد أقصى 40 حرفًا).
+name.problem.control	"{name}" يحتوي على فواصل أسطر أو أحرف مخفية؛ استخدم نصًا عاديًا.
+name.problem.command	"{name}" يبدو أمر طرفية لا اسمًا.
+name.problem.markup	"{name}" يحتوي على روابط أو أحرف برمجية؛ استخدم نصًا عاديًا.
+name.problem.instruction	"{name}" يُقرأ كتعليمة للذكاء الاصطناعي لا كاسم.
+panel.model_context	يرى المستخدم لوحة Gesher. الحالة الحالية:
+crypto.no_pq_tls	يأتي Node.js هذا مع OpenSSL {openssl} الذي لا يدعم تبادل المفاتيح ما بعد الكمي، لذا تسافر مفاتيح API الخاصة بـ{connectors} بتشفير كلاسيكي فقط. حدّث Node.js (OpenSSL 3.5 أو أحدث؛ يُنصح بـNode 24 LTS).
+secrets.plain_text	يحتوي config.json على {path} على بيانات اعتماد كنص عادي ({fields}). أي برنامج أو وكيل ذكاء اصطناعي يستطيع قراءة ملفاتك يستطيع قراءتها. انقل كلًّا منها إلى إعدادات إضافة Gesher في Claude Desktop (المحفوظة في التخزين الآمن لنظامك) أو إلى متغير بيئة، وأشر إليها من config.json: انظر docs/design/SECRETS.md.

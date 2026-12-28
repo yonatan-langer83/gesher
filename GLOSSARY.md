@@ -27,3 +27,21 @@ Add a row before introducing a new term (see [docs/I18N.md](docs/I18N.md)).
 | gate | שער | |
 
 Brand names (Shelly, Sensibo, SolarEdge, Switcher) stay in Latin letters in every language.
+
+## Arabic (العربية)
+
+| English | العربية | Notes |
+|---|---|---|
+| device | جهاز | Any connected thing. |
+| relay | مرحل | Shelly, Switcher. |
+| water heater, boiler | سخان ماء | |
+| air conditioner | مكيف | |
+| solar production | الإنتاج الشمسي | |
+| power (W, kW) | القدرة | Live value. Keep units in Latin: W, kW. |
+| on / off (state) | يعمل / متوقف | |
+| turn on / turn off | تشغيل / إيقاف | |
+| safety limit | حد الأمان | |
+| confirmation | تأكيد | |
+| tool | أداة | An MCP tool. |
+| bridge | جسر | e.g. switcher_webapi. |
+| shutter | ستارة | |
