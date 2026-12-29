@@ -2,6 +2,8 @@
 
 English | [עברית](README.he.md)
 
+[![npm](https://img.shields.io/npm/v/gesher)](https://www.npmjs.com/package/gesher) [![Gesher on Glama](https://glama.ai/mcp/servers/yonatan-langer83/gesher/badges/score.svg)](https://glama.ai/mcp/servers/yonatan-langer83/gesher)
+
 **The bridge between AI and your devices.**
 
 **▶ [Try it in a virtual home](https://huggingface.co/spaces/yonatan-langer/gesher)**, no devices or install needed · **`npx gesher setup`** for your real home · [Build it with us](#build-it-with-us)

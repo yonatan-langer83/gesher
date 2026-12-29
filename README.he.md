@@ -4,6 +4,8 @@
 
 [English](README.md) | עברית
 
+[![npm](https://img.shields.io/npm/v/gesher)](https://www.npmjs.com/package/gesher) [![Gesher on Glama](https://glama.ai/mcp/servers/yonatan-langer83/gesher/badges/score.svg)](https://glama.ai/mcp/servers/yonatan-langer83/gesher)
+
 **הגשר בין AI למכשירים.**
 
 **▶ [לנסות בבית וירטואלי](https://huggingface.co/spaces/yonatan-langer/gesher?lang=he)**, בלי מכשירים ובלי התקנה · **`npx gesher setup`** לבית האמיתי · [לבנות את זה איתנו](#לבנות-את-זה-איתנו)
